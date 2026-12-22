@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es" data-astro-cid-lcdefpme><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Felipe Vesga — Portfolio 2026</title><meta name="robots" content="noindex"><link rel="alternate" hreflang="es" href="https://felipevesga2003-blip.github.io/portafolio/es/"><link rel="alternate" hreflang="en" href="https://felipevesga2003-blip.github.io/portafolio/en/"><link rel="icon" type="image/svg+xml" href="/portafolio/favicon.svg"><script>(function(){const es = "/portafolio/es/";
+const en = "/portafolio/en/";
+
+      // Elección guardada > idioma del navegador (es* → español, lo demás → inglés).
+      var pick;
+      try { pick = localStorage.getItem('fv-lang'); } catch (e) {}
+      if (pick !== 'es' && pick !== 'en') {
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'es'];
+        pick = 'en';
+        for (var i = 0; i < langs.length; i++) {
+          var l = String(langs[i]).toLowerCase();
+          if (l.indexOf('es') === 0) { pick = 'es'; break; }
+          if (l.indexOf('en') === 0) { pick = 'en'; break; }
+        }
+      }
+      location.replace((pick === 'es' ? es : en) + location.hash);
+    })();</script><style>html{color:#2ac05b;background:#0c0c0a;font:1rem/1.4 system-ui,sans-serif}body{place-items:center;min-height:100vh;margin:0;display:grid}
+</style></head><body data-astro-cid-lcdefpme><p data-astro-cid-lcdefpme><a href="/portafolio/es/" style="color:inherit" data-astro-cid-lcdefpme>Español</a> · <a href="/portafolio/en/" style="color:inherit" data-astro-cid-lcdefpme>English</a></p></body></html>
