@@ -1,0 +1,16 @@
+---
+/** Duplica el contenido: una capa desenfocada y otra nítida que solo se ve
+ *  dentro del círculo de enfoque (sigue al cursor o recorre el titular). */
+interface Props {
+  class?: string;
+  /** Reduce el tamaño si el titular no cabe en el ancho disponible. */
+  fit?: boolean;
+}
+const { class: cls, fit = false } = Astro.props;
+const html = await Astro.slots.render('default');
+---
+
+<div class:list={['lens', cls]} data-lens data-fit={fit ? '' : undefined} aria-hidden="true">
+  <span class="lens__soft" set:html={html} />
+  <span class="lens__sharp" set:html={html} />
+</div>

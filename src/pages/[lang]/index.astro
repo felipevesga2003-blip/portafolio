@@ -1,0 +1,529 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Lens from '../../components/Lens.astro';
+import Strip from '../../components/Strip.astro';
+import { ui, contact, software } from '../../data/i18n';
+import { projects, img } from '../../data/projects';
+import { LANGS, channelHref, type Lang } from '../../lib/paths';
+import tv from '../../assets/site/tv.png';
+
+export function getStaticPaths() {
+  return LANGS.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const t = ui[lang];
+
+const icons = import.meta.glob<string>('/src/assets/icons/*.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+const icon = (k: string) => icons[`/src/assets/icons/${k}.svg`];
+const channels = projects.map((p) => channelHref(lang, p.slug));
+---
+
+<Base lang={lang} path="/" boot nav={{ channels }}>
+  <!-- 00 · Portada -->
+  <section class="hero" data-lens-zone data-grid-zone>
+    <div class="grid-bg"></div>
+    <h1 class="visually-hidden">Felipe Vesga — Portfolio {t.year} · {t.sub}</h1>
+    <Lens class="hero__lens" fit>
+      <div class="hero__word">PORTFOLIO</div>
+      <div class="hero__row"><b>{t.year}</b><span>{t.sub}</span></div>
+    </Lens>
+    <p class="hero__cue mono" aria-hidden="true">señal ▾</p>
+  </section>
+
+  <div class="band"><p>Felipe Vesga - {t.role}</p></div>
+
+  <!-- 01 · Sobre mí -->
+  <section class="about" aria-labelledby="about-h">
+    <h2 id="about-h" class="about__h" data-reveal>
+      <span class="about__a">{t.aboutA}</span> <span class="about__b">{t.aboutB}</span>
+    </h2>
+    <p class="about__intro" data-reveal>{t.about}</p>
+
+    <div class="about__grid">
+      <div class="about__col">
+        <section data-reveal>
+          <h3><b>software</b> skills</h3>
+          <ul class="soft-list">
+            {software.map(([k, name]) => (
+              <li>
+                <span class="soft-list__icon" set:html={icon(k)} />
+                {name}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section data-reveal>
+          <h3><b>hard</b> skills</h3>
+          <ul class="bullets">{t.hard.map((s) => <li>{s}</li>)}</ul>
+        </section>
+      </div>
+
+      <div class="about__col">
+        <section data-reveal>
+          <h3><b>soft</b> skills</h3>
+          <ul class="bullets">{t.soft.map((s) => <li>{s}</li>)}</ul>
+        </section>
+        <section data-reveal>
+          <h3>{t.contactH}</h3>
+          <p class="about__contact">
+            <a href={contact.phoneHref}>{contact.phone}</a><br />
+            <a href={`mailto:${contact.email}`}>{contact.email}</a><br />
+            <a class="u" href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a>
+          </p>
+        </section>
+        <section data-reveal>
+          <h3>{t.eduH}</h3>
+          <p class="edu__school">{t.eduSchool}</p>
+          <p class="edu__program">{t.eduProgram}</p>
+          <p class="edu__pill">2022 - 2026</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="exp" data-reveal>
+      <h3>{t.expH}</h3>
+      <div class="exp__grid">
+        {t.jobs.map((j) => (
+          <div>
+            <p class="exp__org">{j.org}</p>
+            <p class="exp__role">{j.role}</p>
+            <ul class="bullets">{j.items.map((i) => <li>{i}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  </section>
+
+  <!-- 02 · Televisor -->
+  <section class="tv" aria-label="branding · UX/UI · 3D">
+    <div class="tv__wrap">
+      <div class="tv__band"></div>
+      <Image
+        class="tv__img"
+        src={tv}
+        alt="Televisor CRT: CONTENIDO — branding, UX/UI, 3D"
+        widths={[600, 1000, 1400, 1900]}
+        sizes="(max-width: 800px) 92vw, 67vw"
+        quality={85}
+      />
+    </div>
+  </section>
+
+  <!-- 03 · Guía de canales -->
+  <section class="index" id="proyectos" aria-labelledby="index-h">
+    <h2 id="index-h" class="index__h" data-reveal>{t.projectsH}</h2>
+    <ol class="index__list">
+      {projects.map((p) => (
+        <li data-reveal>
+          <a class="row" href={channelHref(lang, p.slug)} data-accent={p.color} style={`--c:${p.color}`}>
+            <span class="row__n mono">CH {p.n}</span>
+            <span class="row__name">{p.listName}</span>
+            <span class="row__thumb">
+              <Image src={img(p.slug, 'full')} alt="" widths={[480, 900]} sizes="(max-width: 800px) 90vw, 32vw" quality={78} />
+            </span>
+            <span class="row__blurb">{p.blurb[lang]}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <p class="index__hint mono" aria-hidden="true">{t.remoteHint}</p>
+  </section>
+
+  <Strip class="strip--thanks" words={[t.thanks]} />
+
+  <!-- 04 · Contacto -->
+  <section class="contact" id="contacto" data-lens-zone data-grid-zone aria-labelledby="contact-h">
+    <div class="grid-bg grid-bg--bright"></div>
+    <h2 id="contact-h" class="visually-hidden">{t.contactBig}</h2>
+    <Lens class="contact__lens" fit><div class="contact__word">{t.contactBig}</div></Lens>
+    <address class="contact__info">
+      <a href={contact.phoneHref}>{contact.phone}</a>
+      <button type="button" data-copy={contact.email} data-copied={t.copied} title={t.copy}>{contact.email}</button>
+      <a class="u" href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a>
+    </address>
+    <p class="contact__foot mono">© 2026 Felipe Vesga · CH 00–07</p>
+  </section>
+</Base>
+
+<style>
+  /* ── Portada ── */
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 6rem var(--gutter) 4rem;
+    background: radial-gradient(ellipse 80% 70% at 50% 45%, #10130f 0%, var(--bg) 70%);
+    overflow: hidden;
+  }
+  .hero__lens {
+    position: relative;
+    color: var(--phosphor);
+  }
+  .hero__word {
+    font-family: var(--f-display);
+    font-size: calc(clamp(3.4rem, 15.2vw, 15rem) * var(--fit, 1));
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+  }
+  .hero__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 0.35em;
+    font-size: calc(clamp(1.15rem, 3.9vw, 3.8rem) * var(--fit, 1));
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .hero__row b {
+    font-weight: 900;
+  }
+  .hero__cue {
+    position: absolute;
+    bottom: 1.6rem;
+    left: 50%;
+    translate: -50% 0;
+    margin: 0;
+    font-size: 0.95rem;
+    opacity: 0.7;
+    animation: blink 1.6s steps(2) infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.2; }
+  }
+
+  .band {
+    background: var(--signal);
+    color: var(--ink);
+    text-align: center;
+    padding: clamp(0.6rem, 1.3vw, 1.15rem) var(--gutter);
+  }
+  .band p {
+    margin: 0;
+    font-weight: 800;
+    font-style: italic;
+    font-size: clamp(1.2rem, 2.85vw, 2.6rem);
+    letter-spacing: -0.02em;
+  }
+
+  /* ── Sobre mí ── */
+  .about {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: clamp(3rem, 8vw, 7rem) var(--gutter) clamp(4rem, 9vw, 8rem);
+  }
+  .about__h {
+    margin: 0;
+    font-size: clamp(3rem, 6.6vw, 5.8rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .about__a {
+    font-weight: 400;
+    font-style: italic;
+  }
+  .about__b {
+    font-weight: 900;
+    font-style: italic;
+  }
+  .about__intro {
+    max-width: 30em;
+    margin: 1.6rem 0 0;
+    font-weight: 300;
+    font-size: clamp(0.95rem, 0.8rem + 0.4vw, 1.1rem);
+    line-height: 1.3;
+  }
+  .about__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(2rem, 10vw, 11rem);
+    margin-top: clamp(2.4rem, 5vw, 4rem);
+  }
+  .about h3 {
+    margin: 0 0 0.7rem;
+    font-size: clamp(1.6rem, 2.6vw, 2.26rem);
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+  .about h3 b {
+    font-weight: 800;
+  }
+  .about__col > section + section {
+    margin-top: 2rem;
+  }
+  .soft-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    column-gap: 2rem;
+    row-gap: 0.3rem;
+  }
+  .soft-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .soft-list__icon {
+    display: inline-grid;
+    place-items: center;
+    width: 1.35em;
+    height: 1.35em;
+  }
+  .soft-list__icon :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .bullets {
+    margin: 0;
+    padding-left: 1.25em;
+  }
+  .bullets li + li {
+    margin-top: 0.2rem;
+  }
+  .about__contact {
+    margin: 0;
+    font-style: italic;
+    line-height: 1.35;
+  }
+  .about__contact a,
+  .contact__info a {
+    text-decoration: none;
+  }
+  .u {
+    text-decoration: underline !important;
+    text-underline-offset: 0.15em;
+  }
+  .edu__school {
+    margin: 0;
+    font-weight: 600;
+    font-style: italic;
+    max-width: 13em;
+  }
+  .edu__program {
+    margin: 0.5rem 0 0 1rem;
+  }
+  .edu__pill {
+    display: inline-block;
+    margin: 0.6rem 0 0 2.4rem;
+    padding: 0.15rem 1rem;
+    border: 1px solid var(--signal-hi);
+    border-radius: 999px;
+    font-weight: 300;
+    font-style: italic;
+    font-size: 0.85em;
+  }
+  .exp {
+    margin-top: clamp(2.4rem, 5vw, 3.5rem);
+  }
+  .exp__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(2rem, 10vw, 9rem);
+  }
+  .exp__org {
+    margin: 0 0 0 1rem;
+    font-weight: 700;
+  }
+  .exp__role {
+    margin: 0 0 0.8rem 2rem;
+    font-weight: 500;
+    font-style: italic;
+  }
+
+  /* ── Televisor ── */
+  .tv {
+    padding-top: clamp(1rem, 4vw, 3rem);
+  }
+  .tv__wrap {
+    position: relative;
+    width: min(70vw, 980px);
+    margin: 0 auto;
+    isolation: isolate;
+  }
+  .tv__band {
+    position: absolute;
+    z-index: -1;
+    top: 56%;
+    bottom: 4%;
+    left: 50%;
+    width: 100vw;
+    translate: -50% 0;
+    background: var(--signal);
+  }
+  .tv__img {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
+    transform-origin: 50% 70%;
+  }
+
+  /* ── Guía de canales ── */
+  .index {
+    padding: clamp(3rem, 7vw, 6rem) var(--gutter) clamp(2rem, 5vw, 4rem);
+  }
+  .index__h {
+    margin: 0 0 clamp(1.5rem, 3vw, 2.5rem);
+    font-size: clamp(3rem, 7.6vw, 6.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .index__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) minmax(0, 448px) minmax(0, 270px);
+    align-items: center;
+    gap: clamp(1rem, 2.2vw, 2rem);
+    padding: 0.5rem clamp(0.5rem, 1.5vw, 1.2rem);
+    margin-inline: calc(-1 * clamp(0.5rem, 1.5vw, 1.2rem));
+    text-decoration: none;
+    color: var(--signal-text);
+    transition: color 0.35s var(--ease), background-color 0.35s var(--ease);
+  }
+  .row + .row,
+  li + li .row {
+    margin-top: 0.9rem;
+  }
+  .row__n {
+    font-size: 0.9rem;
+    opacity: 0.6;
+  }
+  .row__name {
+    font-style: italic;
+    font-size: clamp(1.5rem, 3.05vw, 2.7rem);
+    letter-spacing: -0.01em;
+    transition: transform 0.45s var(--ease);
+  }
+  .row__thumb {
+    display: block;
+    aspect-ratio: 448 / 101;
+    overflow: hidden;
+    background: #111;
+  }
+  .row__thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.85) brightness(0.9);
+    transition: transform 0.8s var(--ease), filter 0.5s;
+  }
+  .row__blurb {
+    font-size: clamp(0.85rem, 0.75rem + 0.3vw, 1rem);
+    line-height: 1.25;
+  }
+  .row:hover,
+  .row:focus-visible {
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 8%, transparent);
+  }
+  .row:hover .row__name,
+  .row:focus-visible .row__name {
+    transform: translateX(0.4em);
+  }
+  .row:hover .row__thumb :global(img),
+  .row:focus-visible .row__thumb :global(img) {
+    transform: scale(1.06);
+    filter: none;
+  }
+  .index__hint {
+    margin: 2rem 0 0;
+    font-size: 0.9rem;
+    opacity: 0.55;
+  }
+
+  :global(.strip--thanks) {
+    margin-top: clamp(3rem, 8vw, 7rem);
+  }
+
+  /* ── Contacto ── */
+  .contact {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 7rem var(--gutter) 3rem;
+    overflow: hidden;
+  }
+  .contact__lens {
+    position: relative;
+    color: var(--phosphor);
+    align-self: flex-start;
+  }
+  .contact__word {
+    font-family: var(--f-display);
+    font-size: calc(clamp(2.6rem, 12.4vw, 13rem) * var(--fit, 1));
+    line-height: 1;
+  }
+  .contact__info {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    margin-top: clamp(4rem, 14vw, 13rem);
+    font-style: italic;
+    font-size: clamp(1.2rem, 2.5vw, 2.2rem);
+    color: var(--phosphor);
+    text-shadow: 0 0 14px color-mix(in srgb, var(--phosphor) 45%, transparent);
+  }
+  .contact__info button {
+    all: unset;
+    cursor: copy;
+  }
+  .contact__info button:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  .contact__info a:hover,
+  .contact__info button:hover {
+    color: #b9ffcf;
+  }
+  .contact__foot {
+    position: relative;
+    margin: 3rem 0 0;
+    font-size: 0.85rem;
+    opacity: 0.55;
+  }
+
+  @media (max-width: 860px) {
+    .about__grid,
+    .exp__grid {
+      grid-template-columns: 1fr;
+    }
+    .about__col + .about__col,
+    .exp__grid > * + * {
+      margin-top: 2rem;
+    }
+    .row {
+      grid-template-columns: auto 1fr;
+      row-gap: 0.6rem;
+      padding-block: 1rem;
+    }
+    .row__thumb {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .row__blurb {
+      grid-column: 1 / -1;
+    }
+    .tv__wrap {
+      width: 92vw;
+    }
+  }
+</style>

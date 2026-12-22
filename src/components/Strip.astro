@@ -1,0 +1,26 @@
+---
+interface Props {
+  words: string[];
+  class?: string;
+}
+const { words, class: cls } = Astro.props;
+// Suficientes repeticiones para cubrir pantallas anchas; la pista va duplicada
+// para que el bucle no tenga costura.
+const reps = Math.max(2, Math.ceil(10 / words.length));
+const seq = Array.from({ length: reps }, () => words).flat();
+---
+
+<div class:list={['strip', cls]} aria-hidden="true">
+  <div class="strip__track">
+    {[0, 1].map(() => (
+      <span>
+        {seq.map((w) => (
+          <>
+            {w}
+            <i class="strip__dot" />
+          </>
+        ))}
+      </span>
+    ))}
+  </div>
+</div>

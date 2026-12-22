@@ -1,0 +1,223 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Shot from '../../../components/Shot.astro';
+import Strip from '../../../components/Strip.astro';
+import { ui, contact } from '../../../data/i18n';
+import { projects, img, categoryLabel, type Project } from '../../../data/projects';
+import { LANGS, channelHref, homeHref, type Lang } from '../../../lib/paths';
+
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) =>
+    projects.map((project, i) => ({ params: { lang, slug: project.slug }, props: { i } })),
+  );
+}
+
+const lang = Astro.params.lang as Lang;
+const { i } = Astro.props as { i: number };
+const p: Project = projects[i];
+const prev = projects[(i - 1 + projects.length) % projects.length];
+const next = projects[(i + 1) % projects.length];
+const t = ui[lang];
+const channels = projects.map((x) => channelHref(lang, x.slug));
+const alt = (k: string, n: number) => `${p.title} — ${lang === 'es' ? 'imagen' : 'image'} ${n}`;
+let shotN = 1;
+---
+
+<Base
+  lang={lang}
+  path={`/ch/${p.slug}/`}
+  title={`${p.title} — Felipe Vesga`}
+  description={p.desc[lang]}
+  channel={p.n}
+  accent={p.color}
+  nav={{ prev: channelHref(lang, prev.slug), next: channelHref(lang, next.slug), channels }}
+>
+  <div class="ident">
+    <Strip class="strip--accent" words={[categoryLabel[p.category]]} />
+  </div>
+
+  <article class="case">
+    <header class="case__head">
+      <div class="case__text">
+        <div>
+          <p class="case__n" data-reveal>{t.projectWord} {p.n}</p>
+          <h1 class="case__title" data-reveal="0.08">
+            {p.heading.split('\n').map((line) => <span>{line}</span>)}
+          </h1>
+        </div>
+        <div class="case__body" data-reveal="0.16">
+          <p class="case__tag mono">{p.tag[lang]}</p>
+          <p class="case__desc">{p.desc[lang]}</p>
+        </div>
+      </div>
+      <Shot class="case__hero" src={img(p.slug, 'hero')} alt={alt('hero', shotN++)} sizes="(max-width: 800px) 100vw, 46vw" eager />
+    </header>
+
+    {p.rows.map((row) => (
+      <div class="case__row">
+        {row.map((k) => {
+          const m = img(p.slug, k);
+          const share = (m.width / m.height) / row.reduce((s, kk) => s + img(p.slug, kk).width / img(p.slug, kk).height, 0);
+          return (
+            <Shot
+              src={m}
+              alt={alt(k, shotN++)}
+              style={`flex:${(m.width / m.height).toFixed(4)} 1 0`}
+              sizes={`(max-width: 800px) 100vw, ${Math.round(share * 88)}vw`}
+            />
+          );
+        })}
+      </div>
+    ))}
+
+    <nav class="case__nav" aria-label={lang === 'es' ? 'Canales' : 'Channels'}>
+      <a href={channelHref(lang, prev.slug)} style={`--c:${prev.color}`} rel="prev">
+        <span class="mono">◂ CH {prev.n} · {t.prev}</span>
+        <span class="case__navname">{prev.title}</span>
+      </a>
+      <a href={channelHref(lang, next.slug)} style={`--c:${next.color}`} rel="next" class="is-next">
+        <span class="mono">{t.next} · CH {next.n} ▸</span>
+        <span class="case__navname">{next.title}</span>
+      </a>
+    </nav>
+  </article>
+
+  <footer class="case__foot">
+    <a class="mono" href={`${homeHref(lang)}#proyectos`}>◂◂ {t.backIndex}</a>
+    <span class="mono">{t.remoteHint}</span>
+    <a class="mono" href={`mailto:${contact.email}`}>{contact.email}</a>
+  </footer>
+</Base>
+
+<style>
+  :global(body) {
+    background: var(--bg-deep);
+  }
+  .ident {
+    padding-top: 64px;
+  }
+  .ident :global(.strip--accent) {
+    background: var(--accent);
+  }
+
+  .case {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 6vw, 5.5rem) var(--gutter) 0;
+    color: var(--accent);
+  }
+  .case__head {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1.5rem, 5vw, 6rem);
+    align-items: stretch;
+  }
+  .case__text {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2.5rem;
+  }
+  .case__n {
+    margin: 0;
+    font-style: italic;
+    font-size: clamp(1.25rem, 2.2vw, 1.95rem);
+  }
+  .case__title {
+    margin: 0.1em 0 0;
+    font-weight: 900;
+    font-size: clamp(2.4rem, 4.2vw, 3.7rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .case__title span {
+    display: block;
+  }
+  .case__tag {
+    margin: 0 0 0.4rem;
+    font-size: clamp(1.05rem, 1.85vw, 1.62rem);
+  }
+  .case__desc {
+    margin: 0;
+    max-width: 24em;
+    font-size: clamp(1.05rem, 1.85vw, 1.62rem);
+    line-height: 1.22;
+  }
+  .case__row {
+    display: flex;
+    gap: clamp(12px, 2.5vw, 35px);
+    margin-top: clamp(12px, 2.5vw, 35px);
+  }
+  .case__head + .case__row {
+    margin-top: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .case__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: clamp(4rem, 9vw, 8rem);
+    padding-top: 2rem;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .case__nav a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    text-decoration: none;
+    color: var(--c);
+  }
+  .case__nav .is-next {
+    text-align: right;
+    align-items: flex-end;
+  }
+  .case__nav .mono {
+    font-size: 0.95rem;
+    opacity: 0.75;
+  }
+  .case__navname {
+    font-weight: 900;
+    font-size: clamp(1.6rem, 3.6vw, 3.2rem);
+    letter-spacing: -0.02em;
+    transition: transform 0.45s var(--ease);
+  }
+  .case__nav a:hover .case__navname {
+    transform: translateX(-0.25em);
+  }
+  .case__nav .is-next:hover .case__navname {
+    transform: translateX(0.25em);
+  }
+
+  .case__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: clamp(3rem, 6vw, 5rem) var(--gutter) 2rem;
+    color: var(--accent);
+    font-size: 0.9rem;
+  }
+  .case__foot a {
+    text-decoration: none;
+  }
+  .case__foot span {
+    opacity: 0.5;
+  }
+
+  @media (max-width: 800px) {
+    .case__head {
+      grid-template-columns: 1fr;
+    }
+    .case__row {
+      flex-direction: column;
+    }
+    .case__row > :global(*) {
+      flex: none !important;
+    }
+    .case__nav {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

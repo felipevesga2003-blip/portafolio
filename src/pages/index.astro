@@ -1,0 +1,40 @@
+---
+import { href } from '../lib/paths';
+const es = href('/es/');
+const en = href('/en/');
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Felipe Vesga — Portfolio 2026</title>
+    <meta name="robots" content="noindex" />
+    <link rel="alternate" hreflang="es" href={new URL(es, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(en, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+    <script is:inline define:vars={{ es, en }}>
+      // Elección guardada > idioma del navegador (es* → español, lo demás → inglés).
+      var pick;
+      try { pick = localStorage.getItem('fv-lang'); } catch (e) {}
+      if (pick !== 'es' && pick !== 'en') {
+        var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'es'];
+        pick = 'en';
+        for (var i = 0; i < langs.length; i++) {
+          var l = String(langs[i]).toLowerCase();
+          if (l.indexOf('es') === 0) { pick = 'es'; break; }
+          if (l.indexOf('en') === 0) { pick = 'en'; break; }
+        }
+      }
+      location.replace((pick === 'es' ? es : en) + location.hash);
+    </script>
+    <style>
+      html { background: #0c0c0a; color: #2ac05b; font: 1rem/1.4 system-ui, sans-serif; }
+      body { min-height: 100vh; display: grid; place-items: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <p><a href={es} style="color:inherit">Español</a> · <a href={en} style="color:inherit">English</a></p>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+---
+import '@fontsource-variable/inter/opsz.css';
+import '@fontsource-variable/inter/opsz-italic.css';
+import '@fontsource/iosevka-charon/latin-300-italic.css';
+import '@fontsource/iosevka-charon/latin-ext-300-italic.css';
+import 'lenis/dist/lenis.css';
+import '../styles/global.css';
+import { ui } from '../data/i18n';
+import { href, type Lang } from '../lib/paths';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Ruta sin idioma, p. ej. `/` o `/ch/serava-studio/`. */
+  path: string;
+  channel?: string;
+  accent?: string;
+  boot?: boolean;
+  nav?: { prev?: string; next?: string; channels?: string[] };
+}
+
+const { lang, title, description, path, channel = '00', accent, boot = false, nav = {} } = Astro.props;
+const t = ui[lang];
+const other: Lang = lang === 'es' ? 'en' : 'es';
+const canonical = new URL(href(`/${lang}${path}`), Astro.site);
+const altEs = new URL(href(`/es${path}`), Astro.site);
+const altEn = new URL(href(`/en${path}`), Astro.site);
+const typekit = import.meta.env.PUBLIC_TYPEKIT_ID;
+const ogImage = new URL(href('/og.jpg'), Astro.site);
+---
+
+<!doctype html>
+<html lang={lang} style={accent ? `--accent:${accent}` : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ?? t.metaTitle}</title>
+    <meta name="description" content={description ?? t.metaDesc} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="es" href={altEs} />
+    <link rel="alternate" hreflang="en" href={altEn} />
+    <link rel="alternate" hreflang="x-default" href={new URL(href('/'), Astro.site)} />
+    <meta property="og:title" content={title ?? t.metaTitle} />
+    <meta property="og:description" content={description ?? t.metaDesc} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_CO' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0C0C0A" />
+    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+    {typekit && <link rel="stylesheet" href={`https://use.typekit.net/${typekit}.css`} />}
+    <script is:inline>
+      try {
+        if (sessionStorage.getItem('fv-boot')) document.documentElement.classList.add('booted');
+      } catch (e) {}
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body
+    data-prev={nav.prev}
+    data-next={nav.next}
+    data-channels={nav.channels ? JSON.stringify(nav.channels) : undefined}
+  >
+    <a class="skip" href="#main">{t.skip}</a>
+
+    {boot && (
+      <div id="boot" aria-hidden="true">
+        <div class="boot__line"></div>
+      </div>
+    )}
+
+    <header class="osd">
+      <a class="osd__ch" href={href(`/${lang}/`)} aria-label="Felipe Vesga — inicio">
+        <span class="osd__num">CH {channel}</span>
+        <span class="osd__name">Felipe Vesga</span>
+      </a>
+      <span class="osd__clock" data-clock aria-hidden="true">--:--</span>
+      <nav class="osd__lang" aria-label="Idioma / Language">
+        <a href={href(`/es${path}`)} data-lang="es" aria-current={lang === 'es' ? 'true' : undefined} hreflang="es" lang="es">ES</a>
+        <span aria-hidden="true">/</span>
+        <a href={href(`/en${path}`)} data-lang="en" aria-current={lang === 'en' ? 'true' : undefined} hreflang="en" lang="en">EN</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <div class="crt" aria-hidden="true">
+      <div class="crt__grain"></div>
+      <div class="crt__scan"></div>
+      <div class="crt__vignette"></div>
+    </div>
+    <div class="toast" role="status" aria-live="polite" data-toast></div>
+
+    <script>
+      import '../scripts/main.ts';
+    </script>
+  </body>
+</html>
