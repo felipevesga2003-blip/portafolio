@@ -568,3 +568,120 @@ a.remote__btn:focus-visible {
   color: #d8ffe3;
   text-shadow: 0 0 8px rgb(53 227 116 / 0.9);
 }
+
+/* ═════════════ Fase 5: sonido, apagado, señal perdida ═════════════ */
+.osd__snd {
+  all: unset;
+  pointer-events: auto;
+  cursor: pointer;
+  margin-left: auto;
+  opacity: 0.65;
+  transition: opacity 0.2s;
+}
+.osd__snd + .osd__clock {
+  margin-left: 0;
+}
+.osd__snd:hover,
+.osd__snd[aria-pressed='true'] {
+  opacity: 1;
+}
+.osd__snd:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .osd__clock {
+    display: none;
+  }
+}
+
+.poweroff {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+.poweroff[hidden] {
+  display: none;
+}
+.poweroff__dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #eafff0;
+  box-shadow: 0 0 18px 6px rgb(120 255 160 / 0.8);
+  animation: dot-fade 2.4s ease-out forwards;
+}
+@keyframes dot-fade {
+  to {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+.poweroff__on {
+  all: unset;
+  cursor: pointer;
+  margin-top: 30vh;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid #1d5c33;
+  border-radius: 999px;
+  color: #2ac05b;
+  opacity: 0;
+  animation: on-hint 0.6s 1.6s forwards;
+}
+.poweroff__on:focus-visible {
+  outline: 2px solid #2ac05b;
+}
+@keyframes on-hint {
+  to {
+    opacity: 1;
+  }
+}
+
+.lost {
+  position: fixed;
+  inset: 0;
+  z-index: 93;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  pointer-events: none;
+  text-align: center;
+}
+.lost__bars {
+  display: flex;
+  width: min(560px, 80vw);
+  height: 120px;
+  margin: 0 auto;
+}
+.lost__bars i {
+  flex: 1;
+}
+.lost__txt {
+  font-family: var(--f-display);
+  font-size: clamp(2.2rem, 7vw, 5.5rem);
+  color: #eafff0;
+  text-shadow: 0 0 20px rgb(53 227 116 / 0.9);
+}
+
+/* AM Futurismo dibuja la Ñ sin virgulilla: se la añadimos en su mismo lenguaje geométrico */
+.ntilde {
+  position: relative;
+  display: inline-block;
+}
+.ntilde::before {
+  content: '';
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: -0.2em;
+  height: 0.11em;
+  background: currentColor;
+  transform: skewX(-25deg);
+}

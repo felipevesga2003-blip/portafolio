@@ -2,8 +2,9 @@
 import Base from '../../../layouts/Base.astro';
 import Shot from '../../../components/Shot.astro';
 import Strip from '../../../components/Strip.astro';
+import Gallery from '../../../components/Gallery.astro';
 import { ui, contact } from '../../../data/i18n';
-import { projects, img, categoryLabel, type Project } from '../../../data/projects';
+import { projects, img, altText, richText, categoryLabel, type Project } from '../../../data/projects';
 import { LANGS, channelHref, homeHref, type Lang } from '../../../lib/paths';
 
 export function getStaticPaths() {
@@ -19,15 +20,14 @@ const prev = projects[(i - 1 + projects.length) % projects.length];
 const next = projects[(i + 1) % projects.length];
 const t = ui[lang];
 const channels = projects.map((x) => channelHref(lang, x.slug));
-const alt = (k: string, n: number) => `${p.title} — ${lang === 'es' ? 'imagen' : 'image'} ${n}`;
-let shotN = 1;
+const galleryKeys = p.gallery ? p.rows.flat() : [];
 ---
 
 <Base
   lang={lang}
   path={`/ch/${p.slug}/`}
   title={`${p.title} — Felipe Vesga`}
-  description={p.desc[lang]}
+  description={p.desc[lang].replace(/\*\*/g, '')}
   channel={p.n}
   channelName={p.title}
   accent={p.color}
@@ -45,31 +45,44 @@ let shotN = 1;
           <h1 class="case__title" data-reveal="0.08">
             {p.heading.split('\n').map((line) => <span>{line}</span>)}
           </h1>
+          {p.sub && <p class="case__sub" data-reveal="0.12">{p.sub[lang]}</p>}
         </div>
         <div class="case__body" data-reveal="0.16">
           <p class="case__tag mono">{p.tag[lang]}</p>
-          <p class="case__desc">{p.desc[lang]}</p>
+          <p class="case__desc" set:html={richText(p.desc[lang])} />
+          {p.behance && (
+            <a class="case__be" href={p.behance} target="_blank" rel="noopener">
+              <span aria-hidden="true">↗</span> {t.behanceCase}
+            </a>
+          )}
         </div>
       </div>
-      <Shot class="case__hero" src={img(p.slug, 'hero')} alt={alt('hero', shotN++)} sizes="(max-width: 800px) 100vw, 46vw" eager />
+      <Shot class="case__hero" src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 800px) 100vw, 46vw" eager />
     </header>
 
-    {p.rows.map((row) => (
-      <div class="case__row">
-        {row.map((k) => {
-          const m = img(p.slug, k);
-          const share = (m.width / m.height) / row.reduce((s, kk) => s + img(p.slug, kk).width / img(p.slug, kk).height, 0);
-          return (
-            <Shot
-              src={m}
-              alt={alt(k, shotN++)}
-              style={`flex:${(m.width / m.height).toFixed(4)} 1 0`}
-              sizes={`(max-width: 800px) 100vw, ${Math.round(share * 88)}vw`}
-            />
-          );
-        })}
-      </div>
-    ))}
+    {p.gallery ? (
+      <Gallery project={p} keys={galleryKeys} lang={lang} />
+    ) : (
+      p.rows.map((row) => {
+        const total = row.reduce((s, k) => s + img(p.slug, k).width / img(p.slug, k).height, 0);
+        return (
+          <div class="case__row">
+            {row.map((k) => {
+              const m = img(p.slug, k);
+              const r = m.width / m.height;
+              return (
+                <Shot
+                  src={m}
+                  alt={altText(p, k, lang)}
+                  style={`flex:${r.toFixed(4)} 1 0`}
+                  sizes={`(max-width: 800px) 100vw, ${Math.round((r / total) * 88)}vw`}
+                />
+              );
+            })}
+          </div>
+        );
+      })
+    )}
 
     <nav class="case__nav" aria-label={lang === 'es' ? 'Canales' : 'Channels'}>
       <a href={channelHref(lang, prev.slug)} style={`--c:${prev.color}`} rel="prev">
@@ -134,6 +147,20 @@ let shotN = 1;
   .case__title span {
     display: block;
   }
+  .case__sub {
+    margin: 0.2rem 0 0 0.9em;
+    font-style: italic;
+    font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  }
+  .case__sub::after {
+    content: '';
+    display: block;
+    width: 8.5em;
+    height: 2px;
+    margin: 0.7em 0 0 -0.9em;
+    background: currentColor;
+    opacity: 0.85;
+  }
   .case__tag {
     margin: 0 0 0.4rem;
     font-size: clamp(1.05rem, 1.85vw, 1.62rem);
@@ -143,6 +170,28 @@ let shotN = 1;
     max-width: 24em;
     font-size: clamp(1.05rem, 1.85vw, 1.62rem);
     line-height: 1.22;
+  }
+  .case__desc :global(strong) {
+    font-weight: 800;
+    font-style: italic;
+  }
+  .case__be {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 1.4rem;
+    padding: 0.55em 1.1em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-style: italic;
+    font-size: clamp(0.95rem, 1.3vw, 1.15rem);
+    text-decoration: none;
+    transition: background-color 0.25s, color 0.25s;
+  }
+  .case__be:hover,
+  .case__be:focus-visible {
+    background: var(--accent);
+    color: var(--bg-deep);
   }
   .case__row {
     display: flex;
@@ -196,7 +245,7 @@ let shotN = 1;
     gap: 1rem;
     max-width: 1400px;
     margin: 0 auto;
-    padding: clamp(3rem, 6vw, 5rem) var(--gutter) 2rem;
+    padding: clamp(3rem, 6vw, 5rem) var(--gutter) 6rem;
     color: var(--accent);
     font-size: 0.9rem;
   }

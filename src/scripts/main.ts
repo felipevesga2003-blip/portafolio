@@ -1,13 +1,17 @@
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
+import { Draggable } from 'gsap/Draggable';
+import { InertiaPlugin } from 'gsap/InertiaPlugin';
 import { navigate } from 'astro:transitions/client';
+import { sound } from './sound';
 import { glSupported } from './gl/quad';
 import { mountOverlay, type Overlay } from './gl/overlay';
 import { mountCrtText } from './gl/crtText';
 import { mountPreview } from './gl/preview';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin, Draggable, InertiaPlugin);
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(pointer: fine)').matches;
@@ -40,10 +44,20 @@ if (boot && !root.classList.contains('booted')) {
   }
 }
 
-/* Control remoto por teclado: ← → y 1–9 (0 = guía). */
+/* Control remoto por teclado: ← → y 1–9 (0 = guía). Incluye el código Konami. */
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let kpos = 0;
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if ((e.target as HTMLElement).closest('input, textarea, [contenteditable]')) return;
+  if ((e.target as HTMLElement).closest('input, textarea, [contenteditable], dialog[open]')) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  kpos = key === KONAMI[kpos] ? kpos + 1 : key === KONAMI[0] ? 1 : 0;
+  if (kpos === KONAMI.length) {
+    kpos = 0;
+    lostSignal();
+    return;
+  }
+  if (kpos >= 4) return; // a mitad del código, las flechas no cambian de canal
   const { prev, next, channels, home } = document.body.dataset;
   const list: string[] = channels ? JSON.parse(channels) : [];
   if (e.key === 'ArrowRight' && next) navigate(next);
@@ -55,6 +69,7 @@ addEventListener('keydown', (e) => {
 /* Zapping entre páginas: estática mientras carga la siguiente. */
 document.addEventListener('astro:before-preparation', (e) => {
   if (!overlay) return;
+  sound.zap();
   const ev = e as Event & { loader: () => Promise<void> };
   const load = ev.loader;
   ev.loader = async () => {
@@ -69,11 +84,98 @@ document.addEventListener('astro:after-swap', () => {
   lenis?.resize();
 });
 
+/* Botones globales (delegados: el DOM cambia entre páginas) */
+document.addEventListener('click', (e) => {
+  const el = e.target as HTMLElement;
+  if (el.closest('[data-sound]')) {
+    sound.toggle();
+    syncSoundButton();
+  } else if (el.closest('[data-power-off]')) powerOff();
+  else if (el.closest('[data-power-on]')) powerOn();
+  else if (el.closest('.remote a, .tt__keys a, .row')) sound.click();
+});
+addEventListener('pointerdown', () => sound.restartHum(), { once: true });
+
+function syncSoundButton() {
+  const b = document.querySelector<HTMLButtonElement>('[data-sound]');
+  if (!b) return;
+  const { sndOn, sndOff } = document.body.dataset;
+  b.textContent = (sound.enabled ? sndOn : sndOff) ?? '';
+  b.setAttribute('aria-pressed', String(sound.enabled));
+}
+
+/* Pestaña en segundo plano: «CH --» */
+let realTitle = document.title;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    realTitle = document.title;
+    document.title = document.body.dataset.away ?? realTitle;
+  } else document.title = realTitle;
+});
+
+/* Apagar / encender */
+let offTl: gsap.core.Timeline | null = null;
+function powerOff() {
+  const off = document.querySelector<HTMLElement>('[data-off]');
+  const main = document.getElementById('main');
+  if (!off || !main) return;
+  sound.powerOff();
+  lenis?.stop();
+  const originY = -main.getBoundingClientRect().top + innerHeight / 2;
+  gsap.set(main, { transformOrigin: `50% ${originY}px` });
+  offTl = gsap
+    .timeline()
+    .to(['.osd', '.remote', '.crt'], { autoAlpha: 0, duration: 0.15 }, 0)
+    .to(main, { scaleY: 0.004, filter: 'brightness(6)', duration: 0.28, ease: 'power4.in' }, 0)
+    .to(main, { scaleX: 0, duration: 0.18, ease: 'power3.in' })
+    .add(() => {
+      off.hidden = false;
+      off.querySelector<HTMLElement>('[data-power-on]')?.focus({ preventScroll: true });
+    });
+}
+function powerOn() {
+  const off = document.querySelector<HTMLElement>('[data-off]');
+  if (!off) return;
+  off.hidden = true;
+  sound.powerOn();
+  sound.restartHum();
+  const done = () => {
+    gsap.set(['#main', '.osd', '.remote', '.crt'], { clearProps: 'all' });
+    lenis?.start();
+  };
+  if (offTl) {
+    offTl.eventCallback('onReverseComplete', done);
+    offTl.timeScale(1.4).reverse();
+  } else done();
+}
+
+/* Código Konami: señal perdida */
+function lostSignal() {
+  if (document.querySelector('.lost')) return;
+  const el = document.createElement('div');
+  el.className = 'lost';
+  el.setAttribute('aria-hidden', 'true');
+  const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0']
+    .map((c) => `<i style="background:${c}"></i>`)
+    .join('');
+  el.innerHTML = `<div class="lost__bars">${bars}</div><div class="lost__txt">${(document.body.dataset.lost ?? 'NO SIGNAL').replace('Ñ', '<span class="ntilde">N</span>')}</div>`;
+  document.body.append(el);
+  sound.zap();
+  overlay?.zapIn();
+  setTimeout(() => {
+    overlay?.zapOut();
+    gsap.to(el, { autoAlpha: 0, duration: 0.3, ease: 'steps(3)', onComplete: () => el.remove() });
+  }, 1900);
+}
+
 let firstLoad = true;
 document.addEventListener('astro:page-load', () => {
   initPage();
+  syncSoundButton();
+  realTitle = document.title;
   if (!firstLoad) {
     overlay?.zapOut();
+    sound.resume();
     flashChannel();
   }
   firstLoad = false;
@@ -110,11 +212,12 @@ function initPage() {
     el.addEventListener(type, fn, { signal });
 
   /* Reloj del OSD */
-  const clock = document.querySelector<HTMLElement>('[data-clock]');
-  if (clock) {
+  const clocks = document.querySelectorAll<HTMLElement>('[data-clock]');
+  if (clocks.length) {
     const tick = () => {
       const d = new Date();
-      clock.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const txt = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      clocks.forEach((c) => (c.textContent = txt));
     };
     tick();
     const id = setInterval(tick, 15000);
@@ -236,6 +339,119 @@ function initPage() {
   if (list && canGL) {
     const off = mountPreview(list, signal);
     if (off) cleanups.push(off);
+  }
+
+  /* Teletexto: el número de página «busca» hasta la sección pedida */
+  const ttNum = document.querySelector<HTMLElement>('[data-tt-num]');
+  if (ttNum) {
+    const st = { n: 100 };
+    const show = (n: number) => {
+      gsap.to(st, { n, duration: 0.6, ease: 'steps(6)', overwrite: true, onUpdate: () => (ttNum.textContent = String(Math.round(st.n))) });
+    };
+    document.querySelectorAll<HTMLAnchorElement>('[data-tt-page]').forEach((a) => on(a, 'click', () => show(Number(a.dataset.ttPage))));
+    [0, 1, 2, 3].forEach((i) => {
+      const target = document.getElementById(`tt-${i}`);
+      if (!target) return;
+      ScrollTrigger.create({
+        trigger: i === 0 ? target.parentElement! : target,
+        start: 'top 45%',
+        end: 'bottom 45%',
+        onToggle: (self) => self.isActive && show(100 + i),
+      });
+    });
+  }
+
+  /* Texto que se «sintoniza» (scramble) al entrar */
+  if (!reduce) {
+    document.querySelectorAll<HTMLElement>('[data-scramble]').forEach((el) => {
+      const text = el.textContent ?? '';
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 85%',
+        once: true,
+        onEnter: () => gsap.to(el, { duration: 1.6, scrambleText: { text, chars: '▒░▓█01', speed: 0.6, revealDelay: 0.2 }, ease: 'none' }),
+      });
+    });
+  }
+
+  /* Galería arrastrable con inercia + visor */
+  const gal = document.querySelector<HTMLElement>('[data-gallery]');
+  const track = gal?.querySelector<HTMLElement>('[data-gallery-track]');
+  if (gal && track) {
+    const items = [...track.querySelectorAll<HTMLElement>('.gal__item')];
+    const bounds = () => ({ minX: Math.min(0, gal.clientWidth - track.scrollWidth), maxX: 0 });
+    let lastX = 0;
+    const skew = { v: 0 };
+    const update = () => {
+      const x = Number(gsap.getProperty(track, 'x'));
+      const v = x - lastX;
+      lastX = x;
+      gsap.to(skew, {
+        v: gsap.utils.clamp(-6, 6, v * -0.25),
+        duration: 0.4,
+        ease: 'power3',
+        overwrite: true,
+        onUpdate: () => items.forEach((it) => it.style.setProperty('--skew', `${skew.v.toFixed(2)}deg`)),
+      });
+      const w = gal.clientWidth;
+      items.forEach((it) => {
+        const r = it.getBoundingClientRect();
+        const c = (r.left + r.width / 2 - w / 2) / w;
+        it.style.setProperty('--px', `${(-c * 40).toFixed(1)}px`);
+      });
+    };
+    const settle = () => gsap.to(skew, { v: 0, duration: 0.5, overwrite: true, onUpdate: () => items.forEach((it) => it.style.setProperty('--skew', `${skew.v.toFixed(2)}deg`)) });
+    let moved = false;
+    const [drag] = Draggable.create(track, {
+      type: 'x',
+      inertia: true,
+      bounds: bounds(),
+      edgeResistance: 0.8,
+      dragClickables: true,
+      allowNativeTouchScrolling: true,
+      onPress: () => (moved = false),
+      onDrag: () => {
+        moved = true;
+        update();
+      },
+      onThrowUpdate: update,
+      onThrowComplete: settle,
+    });
+    on(window, 'resize', () => drag.applyBounds(bounds()));
+    on(gal, 'wheel', (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      const b = bounds();
+      gsap.to(track, { x: gsap.utils.clamp(b.minX, 0, Number(gsap.getProperty(track, 'x')) - e.deltaX * 1.5), duration: 0.5, ease: 'power3', onUpdate: update, onComplete: settle });
+    });
+    update();
+    cleanups.push(() => drag.kill());
+
+    const box = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const bimg = box?.querySelector<HTMLImageElement>('[data-lightbox-img]');
+    items.forEach((it) => {
+      on(it, 'focus', () => {
+        if (!it.matches(':focus-visible')) return;
+        const b = bounds();
+        const target = gsap.utils.clamp(b.minX, 0, -(it.offsetLeft - gal.clientWidth / 2 + it.clientWidth / 2));
+        gsap.to(track, { x: target, duration: 0.6, ease: 'power3', onUpdate: update, onComplete: settle });
+      });
+      on(it, 'click', () => {
+        if (moved || !box || !bimg) return;
+        bimg.src = it.dataset.full!;
+        bimg.alt = it.dataset.alt ?? '';
+        box.showModal();
+        lenis?.stop();
+        sound.click();
+        if (!reduce) gsap.fromTo(bimg, { scaleY: 0.01, filter: 'brightness(4)' }, { scaleY: 1, filter: 'brightness(1)', duration: 0.45, ease: 'expo.out' });
+      });
+    });
+    if (box) {
+      on(box, 'close', () => lenis?.start());
+      on(box, 'click', (e: MouseEvent) => {
+        if (e.target === box || (e.target as HTMLElement).closest('[data-lightbox-close]')) box.close();
+      });
+    }
   }
 
   /* Copiar correo */

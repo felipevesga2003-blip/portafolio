@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import Lens from '../../components/Lens.astro';
 import Strip from '../../components/Strip.astro';
 import { ui, contact, software } from '../../data/i18n';
-import { projects, img } from '../../data/projects';
+import { projects, img, behanceExtra } from '../../data/projects';
 import { LANGS, channelHref, type Lang } from '../../lib/paths';
 import tv from '../../assets/site/tv.png';
 
@@ -43,14 +43,28 @@ const previews = await Promise.all(
 
   <!-- 01 · Sobre mí -->
   <section class="about" aria-labelledby="about-h">
-    <h2 id="about-h" class="about__h" data-reveal>
+    <div class="tt" data-tt>
+      <div class="tt__head mono" aria-hidden="true">
+        <span>P<span data-tt-num>100</span></span>
+        <span class="tt__brand">FELIPE TV</span>
+        <span data-clock>--:--</span>
+      </div>
+      <nav class="tt__keys" aria-label={lang === 'es' ? 'Teletexto' : 'Teletext'}>
+        {t.ttPages.map((label, i) => (
+          <a href={`#tt-${i}`} data-tt-page={100 + i} style={`--k:${['#ff4b3e', '#27b355', '#facd2b', '#35d6e6'][i]}`}>
+            <span class="tt__p mono">{100 + i}</span> {label}
+          </a>
+        ))}
+      </nav>
+    </div>
+    <h2 id="about-h" class="about__h tt-anchor" data-reveal><span id="tt-0" class="tt-target"></span>
       <span class="about__a">{t.aboutA}</span> <span class="about__b">{t.aboutB}</span>
     </h2>
-    <p class="about__intro" data-reveal>{t.about}</p>
+    <p class="about__intro" data-reveal data-scramble>{t.about}</p>
 
     <div class="about__grid">
       <div class="about__col">
-        <section data-reveal>
+        <section data-reveal id="tt-1" class="tt-anchor">
           <h3><b>software</b> skills</h3>
           <ul class="soft-list">
             {software.map(([k, name]) => (
@@ -72,7 +86,7 @@ const previews = await Promise.all(
           <h3><b>soft</b> skills</h3>
           <ul class="bullets">{t.soft.map((s) => <li>{s}</li>)}</ul>
         </section>
-        <section data-reveal>
+        <section data-reveal id="tt-3" class="tt-anchor">
           <h3>{t.contactH}</h3>
           <p class="about__contact">
             <a href={contact.phoneHref}>{contact.phone}</a><br />
@@ -89,7 +103,7 @@ const previews = await Promise.all(
       </div>
     </div>
 
-    <section class="exp" data-reveal>
+    <section class="exp tt-anchor" id="tt-2" data-reveal>
       <h3>{t.expH}</h3>
       <div class="exp__grid">
         {t.jobs.map((j) => (
@@ -129,7 +143,7 @@ const previews = await Promise.all(
       {projects.map((p, i) => (
         <li data-reveal>
           <a class="row" href={channelHref(lang, p.slug)} data-accent={p.color} data-preview={previews[i].src} data-ch={`CH ${p.n}`} style={`--c:${p.color}`}>
-            <span class="row__n mono">CH {p.n}</span>
+            <span class="row__n mono">CH {p.n}{p.behance && <span class="row__be">Behance ↗</span>}</span>
             <span class="row__name">{p.listName}</span>
             <span class="row__thumb">
               <Image src={img(p.slug, 'full')} alt="" widths={[480, 900]} sizes="(max-width: 800px) 90vw, 32vw" quality={78} />
@@ -139,7 +153,14 @@ const previews = await Promise.all(
         </li>
       ))}
     </ol>
-    <p class="index__hint mono" aria-hidden="true">{t.remoteHint}</p>
+    <div class="index__foot">
+      <p class="index__hint mono" aria-hidden="true">{t.remoteHint}</p>
+      <p class="index__more mono">
+        {t.behanceMore}:
+        {behanceExtra.map((x) => <a href={x.url} target="_blank" rel="noopener">{x.title} ↗</a>)}
+        <a href={contact.behanceHref} target="_blank" rel="noopener">behance.net/felipevesga ↗</a>
+      </p>
+    </div>
   </section>
 
   <Strip class="strip--thanks" words={[t.thanks]} />
@@ -154,7 +175,10 @@ const previews = await Promise.all(
       <button type="button" data-copy={contact.email} data-copied={t.copied} title={t.copy}>{contact.email}</button>
       <a class="u" href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a>
     </address>
-    <p class="contact__foot mono">© 2026 Felipe Vesga · CH 00–07</p>
+    <div class="contact__foot mono">
+      <span>© 2026 Felipe Vesga · CH 00–{projects[projects.length - 1].n}</span>
+      <button type="button" class="power" data-power-off>⏻ {t.powerOff}</button>
+    </div>
   </section>
 </Base>
 
@@ -225,6 +249,77 @@ const previews = await Promise.all(
     max-width: 1100px;
     margin: 0 auto;
     padding: clamp(3rem, 8vw, 7rem) var(--gutter) clamp(4rem, 9vw, 8rem);
+  }
+  /* ── Teletexto ── */
+  .tt {
+    position: sticky;
+    top: 52px;
+    z-index: 5;
+    margin: 0 0 clamp(2rem, 4vw, 3rem);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(6px);
+    border-block: 1px solid color-mix(in srgb, var(--signal) 30%, transparent);
+  }
+  .tt__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+  }
+  .tt__brand {
+    background: var(--signal);
+    color: var(--ink);
+    padding: 0 0.6em;
+    font-style: normal;
+  }
+  .tt__keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+  .tt__keys a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.3rem 0.6rem;
+    background: var(--k);
+    color: #0c0c0a;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: clamp(0.8rem, 1.2vw, 1rem);
+    transition: filter 0.2s, transform 0.2s;
+  }
+  .tt__keys a:hover,
+  .tt__keys a:focus-visible {
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+  }
+  .tt__p {
+    font-weight: 300;
+    font-size: 0.85em;
+  }
+  .tt-anchor {
+    scroll-margin-top: 150px;
+  }
+  .tt-target {
+    position: relative;
+    top: -170px;
+  }
+  .power {
+    all: unset;
+    cursor: pointer;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .power:hover,
+  .power:focus-visible {
+    background: var(--phosphor);
+    color: #0c0c0a;
   }
   .about__h {
     margin: 0;
@@ -504,6 +599,33 @@ const previews = await Promise.all(
     transform: scale(1.06);
     filter: none;
   }
+  .row__be {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    opacity: 0.85;
+  }
+  .index__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 2rem;
+  }
+  .index__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .index__more a {
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .index__more a:hover {
+    border-color: currentColor;
+  }
   .index__hint {
     margin: 2rem 0 0;
     font-size: 0.9rem;
@@ -558,12 +680,26 @@ const previews = await Promise.all(
     color: #b9ffcf;
   }
   .contact__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.6rem;
     position: relative;
     margin: 3rem 0 0;
     font-size: 0.85rem;
+  }
+  .contact__foot span {
     opacity: 0.55;
   }
 
+  @media (max-width: 700px) {
+    .tt {
+      position: static;
+    }
+    .tt__keys {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
   @media (max-width: 860px) {
     .about__grid,
     .exp__grid {

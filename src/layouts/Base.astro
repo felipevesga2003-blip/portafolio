@@ -62,7 +62,7 @@ const home = homeHref(lang);
     </script>
     <ClientRouter fallback="swap" />
   </head>
-  <body data-prev={nav.prev} data-next={nav.next} data-home={home} data-channels={nav.channels ? JSON.stringify(nav.channels) : undefined}>
+  <body data-prev={nav.prev} data-next={nav.next} data-home={home} data-channels={nav.channels ? JSON.stringify(nav.channels) : undefined} data-away={t.away} data-lost={t.lost} data-snd-on={t.soundOn} data-snd-off={t.soundOff}>
     <a class="skip" href="#main">{t.skip}</a>
 
     {boot && (
@@ -76,6 +76,7 @@ const home = homeHref(lang);
         <span class="osd__num">CH {channel}</span>
         <span class="osd__name">Felipe Vesga</span>
       </a>
+      <button type="button" class="osd__snd" data-sound aria-pressed="false">{t.soundOff}</button>
       <span class="osd__clock" data-clock aria-hidden="true">--:--</span>
       <nav class="osd__lang" aria-label="Idioma / Language">
         <a href={href(`/es${path}`)} data-lang="es" aria-current={lang === 'es' ? 'true' : undefined} hreflang="es" lang="es">ES</a>
@@ -102,6 +103,10 @@ const home = homeHref(lang);
     </div>
     <canvas id="crt-gl" aria-hidden="true" transition:persist="crt-gl"></canvas>
     <div class="toast" role="status" aria-live="polite" data-toast></div>
+    <div class="poweroff" data-off hidden>
+      <span class="poweroff__dot" aria-hidden="true"></span>
+      <button type="button" class="poweroff__on mono" data-power-on>⏻ {t.powerOn}</button>
+    </div>
 
     <script>
       import '../scripts/main.ts';

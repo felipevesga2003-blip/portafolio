@@ -4,21 +4,34 @@ import type { Lang } from '../lib/paths';
 type T = Record<Lang, string>;
 export type Category = 'branding' | 'uxui' | '3d';
 
-export interface Project {
+interface ProjectData {
   slug: string;
-  n: string;
   title: string;
-  /** Nombre en el índice (como en el Figma). */
+  /** Nombre en la guía de canales (como en el Figma). */
   listName: string;
   /** Título en la ficha; `\n` = salto de línea. */
   heading: string;
+  /** Subtítulo opcional bajo el título (p. ej. «panadería artesanal»). */
+  sub?: T;
   color: string;
   category: Category;
   tag: T;
   blurb: T;
+  /** Admite **énfasis** (negrita itálica). */
   desc: T;
   /** Filas de imágenes bajo la cabecera; cada fila se reparte por proporción. */
   rows: string[][];
+  /** Texto alternativo por imagen: [es, en]. */
+  alt: Record<string, [string, string]>;
+  /** Caso completo en Behance. */
+  behance?: string;
+  /** Galería arrastrable en vez de filas. */
+  gallery?: boolean;
+}
+
+export interface Project extends ProjectData {
+  /** Número de canal, según el orden de la lista. */
+  n: string;
 }
 
 const files = import.meta.glob<ImageMetadata>('/src/assets/projects/*/*.jpg', {
@@ -32,15 +45,55 @@ export function img(slug: string, key: string): ImageMetadata {
   return m;
 }
 
+export const altText = (p: Project, key: string, lang: Lang) => {
+  const a = p.alt[key];
+  return a ? a[lang === 'es' ? 0 : 1] : p.title;
+};
+
+/** Texto con **énfasis** → HTML seguro. */
+export function richText(s: string): string {
+  const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
 const NOWASTE_DESC: T = {
   es: 'Plataforma digital que conecta comercios con excedentes alimentarios y consumidores interesados en adquirir productos de calidad a bajo costo, promoviendo el consumo responsable y la reducción del desperdicio de alimentos.',
   en: 'A digital platform that connects businesses holding surplus food with people looking for quality products at a low cost, encouraging responsible consumption and less food waste.',
 };
 
-export const projects: Project[] = [
+const list: ProjectData[] = [
+  {
+    slug: 'mamacuchi',
+    title: 'MamaCuchi',
+    listName: 'MamaCuchi',
+    heading: 'MamaCuchi',
+    sub: { es: 'panadería artesanal', en: 'artisan bakery' },
+    color: '#E8C97A',
+    category: 'branding',
+    tag: { es: '[identidad visual]', en: '[visual identity]' },
+    blurb: {
+      es: 'Panadería artesanal: marca, empaques, señalética y espacio con el sabor de lo hecho a mano.',
+      en: 'Artisan bakery: brand, packaging, signage and space with the taste of handmade.',
+    },
+    desc: {
+      es: 'El concepto era **"el sabor de lo hecho a mano"**. Antes de diseñar nada, me tomé en cuenta qué hace especial a un pan de masa madre: **el tiempo, el trabajo manual, los ingredientes reales**. Ninguna de esas cosas se explica con palabras, tenían que sentirse. De ahí definí tres ideas que debía transmitir toda la marca: **artesanal, tradicional y cercana**. Cada decisión visual (color, textura, trazo) se probó contra esas tres palabras antes de darla por buena. A partir de ahí desarrollé el sistema completo: logo, señalética y uniformes, y también el diseño de los empaques de productos y una propuesta para el espacio físico del local, para que la calidez de la marca en papel se sintiera igual al entrar a comprar el pan.',
+      en: 'The concept was **“the taste of handmade”**. Before designing anything, I looked at what makes sourdough bread special: **time, handwork, real ingredients**. None of that can be explained in words; it had to be felt. From there I defined three ideas the whole brand had to convey: **artisanal, traditional and warm**. Every visual decision (color, texture, stroke) was tested against those three words before it was approved. Then I built the complete system: logo, signage and uniforms, plus the product packaging and a proposal for the shop itself, so the warmth of the brand on paper would feel the same when you walk in to buy bread.',
+    },
+    rows: [['a', 'b'], ['c', 'd'], ['e', 'f'], ['full']],
+    alt: {
+      hero: ['Fachada nocturna de la panadería MamaCuchi con la vitrina iluminada', 'MamaCuchi bakery storefront at night with a lit window'],
+      a: ['Patrón de panes ilustrados sobre amarillo con el logo de MamaCuchi', 'Illustrated bread pattern on yellow with the MamaCuchi logo'],
+      b: ['Panes envueltos en papel con el sello de MamaCuchi', 'Loaves wrapped in paper with the MamaCuchi seal'],
+      c: ['Letrero de baños de la panadería sobre un muro de ladrillo', 'Restroom sign of the bakery on a brick wall'],
+      d: ['Vaso de papel con el patrón y el logo de MamaCuchi', 'Paper cup with the MamaCuchi pattern and logo'],
+      e: ['Cajas de pan con ventana y la marca MamaCuchi', 'Windowed bread boxes branded MamaCuchi'],
+      f: ['Póster «Pan de masa madre» en la panadería', '“Sourdough bread” poster inside the bakery'],
+      full: ['Pan de masa madre junto al papel de envoltura con el patrón de la marca', 'Sourdough loaf next to wrapping paper with the brand pattern'],
+    },
+    behance: 'https://www.behance.net/gallery/254243947/Mamacuchi-Panaderia-Artesanal',
+  },
   {
     slug: 'serava-studio',
-    n: '01',
     title: 'serava studio',
     listName: 'serava studio',
     heading: 'serava studio',
@@ -56,10 +109,17 @@ export const projects: Project[] = [
       en: 'A platform for selling property (houses, apartments and plots) that offers full, transparent support throughout the whole process. It also provides a complementary remodeling and revaluation service that boosts the appeal and value of every property.',
     },
     rows: [['a', 'b', 'c'], ['full']],
+    alt: {
+      hero: ['Logotipo de serava studio sobre textura café', 'serava studio logo on a brown texture'],
+      a: ['Tubo de planos con el logo de serava studio', 'Blueprint tube with the serava studio logo'],
+      b: ['Isotipo de serava en relieve sobre un muro de concreto', 'serava symbol in relief on a concrete wall'],
+      c: ['Libro con el logo de serava studio en tapa dorada', 'Book with the serava studio logo on a gold cover'],
+      full: ['Presentación de serava studio en la pantalla de un escenario', 'serava studio presentation on a stage screen'],
+    },
+    behance: 'https://www.behance.net/gallery/249441145/Serava-Studio-Real-estate-branding',
   },
   {
     slug: 'tr3s-studio',
-    n: '02',
     title: 'TR3S studio',
     listName: 'TR3S studio',
     heading: 'TR3S studio',
@@ -75,10 +135,16 @@ export const projects: Project[] = [
       en: 'A design studio that builds brands with purpose. It doesn’t stop at an attractive logo: it creates a complete identity that tells a story and connects emotionally with its audience. It studies the market and defines a unique voice and positioning for each company.',
     },
     rows: [['a', 'b', 'c'], ['full']],
+    alt: {
+      hero: ['Logotipo de TR3S studio con un dado azul sobre patrón hexagonal', 'TR3S studio logo with a blue die on a hexagon pattern'],
+      a: ['Logo de TR3S studio en blanco sobre azul', 'TR3S studio logo in white on blue'],
+      b: ['Papelería de TR3S studio: hojas, sobres y tarjetas', 'TR3S studio stationery: letterheads, envelopes and cards'],
+      c: ['Cuaderno con la marca TR3S studio', 'Notebook branded TR3S studio'],
+      full: ['Letrero iluminado de TR3S studio en la fachada del estudio', 'Lit TR3S studio sign on the studio façade'],
+    },
   },
   {
     slug: 'nowaste-kitchen',
-    n: '03',
     title: 'NoWaste Kitchen',
     listName: 'No Waste Kitchen',
     heading: 'NoWaste\nKitchen',
@@ -91,10 +157,16 @@ export const projects: Project[] = [
     },
     desc: NOWASTE_DESC,
     rows: [['a', 'b', 'c'], ['full']],
+    alt: {
+      hero: ['Póster de NoWaste Kitchen en un muro de concreto', 'NoWaste Kitchen poster on a concrete wall'],
+      a: ['Caja de entrega amarilla de NoWaste Kit', 'Yellow NoWaste Kit delivery box'],
+      b: ['Repartidor en bicicleta con la maleta de NoWaste Kitchen', 'Bike courier carrying a NoWaste Kitchen bag'],
+      c: ['Camión de reparto con la marca NoWaste Kitchen', 'Delivery truck branded NoWaste Kitchen'],
+      full: ['Valla publicitaria de NoWaste Kitchen', 'NoWaste Kitchen billboard'],
+    },
   },
   {
     slug: 'the-hub-dev',
-    n: '04',
     title: 'The Hub Dev',
     listName: 'The Hub Dev',
     heading: 'The Hub Dev',
@@ -110,10 +182,17 @@ export const projects: Project[] = [
       en: 'A development studio focused on modern digital solutions, expressed through a technological, minimalist visual identity that adapts to any digital environment.',
     },
     rows: [['a', 'b', 'c'], ['full']],
+    alt: {
+      hero: ['Póster vertical de The Hub Dev', 'Vertical The Hub Dev poster'],
+      a: ['Cuaderno y taza con el logo de The Hub Dev', 'Notebook and mug with the The Hub Dev logo'],
+      b: ['Letrero de The Hub Dev en una fachada de ladrillo', 'The Hub Dev sign on a brick façade'],
+      c: ['Credencial con la marca The Hub Dev', 'ID badge branded The Hub Dev'],
+      full: ['Letrero de The Hub Dev en una oficina', 'The Hub Dev sign inside an office'],
+    },
+    behance: 'https://www.behance.net/gallery/213606959/The-hub-dev-Branding',
   },
   {
     slug: 'phi-project',
-    n: '05',
     title: 'PHI project',
     listName: 'PHI project UI',
     heading: 'PHI project',
@@ -129,10 +208,14 @@ export const projects: Project[] = [
       en: 'A GPS tracking company serving both businesses and individuals. The main goal was to build an accessible platform so anyone can keep track of their belongings effectively.',
     },
     rows: [['full']],
+    alt: {
+      hero: ['Mano sosteniendo un celular con la app de PHI project', 'Hand holding a phone with the PHI project app'],
+      full: ['Laptop con la web del servicio GPS de PHI project', 'Laptop showing the PHI project GPS service website'],
+    },
+    behance: 'https://www.behance.net/gallery/187389603/PHI-Poject-Branding-UX-UI',
   },
   {
     slug: 'nowaste-ux-ui',
-    n: '06',
     title: 'UX / UI NoWaste Kitchen',
     listName: 'No Waste UX / UI',
     heading: 'UX / UI\nNoWaste Kitchen',
@@ -148,10 +231,13 @@ export const projects: Project[] = [
     },
     desc: NOWASTE_DESC,
     rows: [['full']],
+    alt: {
+      hero: ['Mano sosteniendo un celular con la app de NoWaste Kitchen', 'Hand holding a phone with the NoWaste Kitchen app'],
+      full: ['Pantallas de la app NoWaste Kitchen sobre fondo amarillo', 'NoWaste Kitchen app screens on a yellow background'],
+    },
   },
   {
     slug: 'galeria-3d',
-    n: '07',
     title: 'Galería 3D',
     listName: 'Galería 3D',
     heading: 'Galería 3D',
@@ -167,11 +253,26 @@ export const projects: Project[] = [
       en: 'A collection of 3D-modeled products and environments with a cinematic, detailed approach, exploring materials, lighting, composition and digital atmospheres. It gathers experiments and renders made to convey realism, visual storytelling and an immersive aesthetic, applied to objects and environments alike.',
     },
     rows: [['a', 'b', 'c'], ['d', 'e'], ['full']],
+    gallery: true,
+    alt: {
+      hero: ['Render de una botella de whisky y un vaso con hielo', 'Render of a whisky bottle and a glass with ice'],
+      a: ['Modelo 3D en arcilla de la botella y el vaso', 'Clay 3D model of the bottle and glass'],
+      b: ['Render de un control de videojuego con cable', 'Render of a corded game controller'],
+      c: ['Escena nocturna de una casa iluminada', 'Night scene of a lit house'],
+      d: ['Detalle nocturno de vegetación junto a una casa', 'Night detail of plants beside a house'],
+      e: ['Calle nocturna con una casa y un carro antiguo', 'Night street with a house and a vintage car'],
+      full: ['Cabaña nevada con un carro cubierto de nieve', 'Snowy cabin with a snow-covered car'],
+    },
   },
 ];
+
+export const projects: Project[] = list.map((p, i) => ({ ...p, n: String(i + 1).padStart(2, '0') }));
 
 export const categoryLabel: Record<Category, string> = {
   branding: 'branding',
   uxui: 'ux/ui',
   '3d': '3d',
 };
+
+/** Otros trabajos publicados en Behance que no tienen ficha propia. */
+export const behanceExtra = [{ title: 'Logofolio', url: 'https://www.behance.net/gallery/123686957/Logofolio' }];
