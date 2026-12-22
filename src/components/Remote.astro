@@ -1,0 +1,30 @@
+---
+import type { Lang } from '../lib/paths';
+
+interface Props {
+  lang: Lang;
+  channel: string;
+  prev?: string;
+  next?: string;
+  channels: string[];
+  home: string;
+}
+const { lang, channel, prev, next, channels, home } = Astro.props;
+const es = lang === 'es';
+---
+
+<nav class="remote" aria-label={es ? 'Control remoto' : 'Remote control'}>
+  <div class="remote__pad">
+    {channels.map((h, i) => (
+      <a href={h} aria-current={Number(channel) === i + 1 ? 'page' : undefined} aria-label={`CH ${String(i + 1).padStart(2, '0')}`}>
+        {i + 1}
+      </a>
+    ))}
+    <a href={home} aria-current={channel === '00' ? 'page' : undefined} aria-label={es ? 'Guía (CH 00)' : 'Guide (CH 00)'}>0</a>
+  </div>
+  <div class="remote__main">
+    {prev ? <a class="remote__btn" href={prev} aria-label={es ? 'Canal anterior' : 'Previous channel'}>◂</a> : <span class="remote__btn" aria-hidden="true">◂</span>}
+    <span class="remote__ch">CH {channel}</span>
+    {next ? <a class="remote__btn" href={next} aria-label={es ? 'Canal siguiente' : 'Next channel'}>▸</a> : <span class="remote__btn" aria-hidden="true">▸</span>}
+  </div>
+</nav>

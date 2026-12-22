@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import Lens from '../../components/Lens.astro';
 import Strip from '../../components/Strip.astro';
@@ -22,16 +22,19 @@ const icons = import.meta.glob<string>('/src/assets/icons/*.svg', {
 });
 const icon = (k: string) => icons[`/src/assets/icons/${k}.svg`];
 const channels = projects.map((p) => channelHref(lang, p.slug));
+const previews = await Promise.all(
+  projects.map((p) => getImage({ src: img(p.slug, 'hero'), width: 680, format: 'webp', quality: 80 })),
+);
 ---
 
-<Base lang={lang} path="/" boot nav={{ channels }}>
+<Base lang={lang} path="/" boot channelName={t.guide} nav={{ channels, prev: channels[channels.length - 1], next: channels[0] }}>
   <!-- 00 · Portada -->
-  <section class="hero" data-lens-zone data-grid-zone>
+  <section class="hero" data-lens-zone data-crt="0.3">
     <div class="grid-bg"></div>
     <h1 class="visually-hidden">Felipe Vesga — Portfolio {t.year} · {t.sub}</h1>
     <Lens class="hero__lens" fit>
-      <div class="hero__word">PORTFOLIO</div>
-      <div class="hero__row"><b>{t.year}</b><span>{t.sub}</span></div>
+      <div class="hero__word" data-gl-text>PORTFOLIO</div>
+      <div class="hero__row"><b data-gl-text>{t.year}</b><span data-gl-text>{t.sub}</span></div>
     </Lens>
     <p class="hero__cue mono" aria-hidden="true">señal ▾</p>
   </section>
@@ -100,18 +103,22 @@ const channels = projects.map((p) => channelHref(lang, p.slug));
     </section>
   </section>
 
-  <!-- 02 · Televisor -->
-  <section class="tv" aria-label="branding · UX/UI · 3D">
-    <div class="tv__wrap">
-      <div class="tv__band"></div>
-      <Image
-        class="tv__img"
-        src={tv}
-        alt="Televisor CRT: CONTENIDO — branding, UX/UI, 3D"
-        widths={[600, 1000, 1400, 1900]}
-        sizes="(max-width: 800px) 92vw, 67vw"
-        quality={85}
-      />
+  <!-- 02 · Televisor (3D con WebGL; imagen como respaldo) -->
+  <section class="tv" data-labels="branding|UX/UI|3D" aria-label="branding · UX/UI · 3D">
+    <div class="tv__stage">
+      <div class="tv__band tv__band--3d"></div>
+      <div class="tv__wrap">
+        <div class="tv__band"></div>
+        <Image
+          class="tv__img"
+          src={tv}
+          alt="Televisor CRT: CONTENIDO — branding, UX/UI, 3D"
+          widths={[600, 1000, 1400, 1900]}
+          sizes="(max-width: 800px) 92vw, 67vw"
+          quality={85}
+        />
+      </div>
+      <p class="tv__hint mono" aria-hidden="true">{t.tvHint}</p>
     </div>
   </section>
 
@@ -119,9 +126,9 @@ const channels = projects.map((p) => channelHref(lang, p.slug));
   <section class="index" id="proyectos" aria-labelledby="index-h">
     <h2 id="index-h" class="index__h" data-reveal>{t.projectsH}</h2>
     <ol class="index__list">
-      {projects.map((p) => (
+      {projects.map((p, i) => (
         <li data-reveal>
-          <a class="row" href={channelHref(lang, p.slug)} data-accent={p.color} style={`--c:${p.color}`}>
+          <a class="row" href={channelHref(lang, p.slug)} data-accent={p.color} data-preview={previews[i].src} data-ch={`CH ${p.n}`} style={`--c:${p.color}`}>
             <span class="row__n mono">CH {p.n}</span>
             <span class="row__name">{p.listName}</span>
             <span class="row__thumb">
@@ -138,10 +145,10 @@ const channels = projects.map((p) => channelHref(lang, p.slug));
   <Strip class="strip--thanks" words={[t.thanks]} />
 
   <!-- 04 · Contacto -->
-  <section class="contact" id="contacto" data-lens-zone data-grid-zone aria-labelledby="contact-h">
+  <section class="contact" id="contacto" data-lens-zone data-crt="0.62" aria-labelledby="contact-h">
     <div class="grid-bg grid-bg--bright"></div>
     <h2 id="contact-h" class="visually-hidden">{t.contactBig}</h2>
-    <Lens class="contact__lens" fit><div class="contact__word">{t.contactBig}</div></Lens>
+    <Lens class="contact__lens" fit><div class="contact__word" data-gl-text>{t.contactBig}</div></Lens>
     <address class="contact__info">
       <a href={contact.phoneHref}>{contact.phone}</a>
       <button type="button" data-copy={contact.email} data-copied={t.copied} title={t.copy}>{contact.email}</button>
@@ -360,6 +367,62 @@ const channels = projects.map((p) => channelHref(lang, p.slug));
     width: 100vw;
     translate: -50% 0;
     background: var(--signal);
+  }
+  .tv__stage {
+    position: relative;
+  }
+  .tv__band--3d,
+  .tv__hint {
+    display: none;
+  }
+  .tv:global(.is-3d) .tv__stage {
+    height: 100svh;
+    overflow: hidden;
+  }
+  .tv:global(.is-3d) .tv__wrap {
+    display: none;
+  }
+  .tv:global(.is-3d) .tv__band--3d {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    width: auto;
+    translate: none;
+    background: var(--signal);
+    will-change: transform, height;
+  }
+  .tv:global(.is-3d) .tv__hint {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 1.4rem;
+    margin: 0;
+    text-align: center;
+    color: var(--signal-text);
+    font-size: 0.95rem;
+    opacity: calc(1 - var(--fade, 0) * 4);
+  }
+  .tv__stage :global(.tv__canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+  .tv__stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--bg);
+    opacity: var(--fade, 0);
+    pointer-events: none;
   }
   .tv__img {
     width: 100%;

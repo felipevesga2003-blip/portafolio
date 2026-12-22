@@ -6,7 +6,7 @@
 @font-face {
   font-family: 'AM Futurismo Local';
   src: local('AM Futurismo'), local('Am Futurismo'), local('AmFuturismo-Regular'),
-    local('AMFuturismo-Regular'), local('Am Futurismo Regular'), local('Am Futurismo Heavy');
+    local('AMFuturismo-Regular'), local('AM Futurismo Regular'), local('Am Futurismo Regular');
   font-display: swap;
 }
 
@@ -381,4 +381,190 @@ html:not(.js) #boot {
   :root {
     transition: none;
   }
+}
+
+/* ═════════════ Fase 2–4: capas WebGL, zapping y control remoto ═════════════ */
+
+#crt-gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 91;
+  pointer-events: none;
+}
+html:not(.gl-on) #crt-gl {
+  display: none;
+}
+.gl-on .crt__grain {
+  display: none;
+}
+
+/* Pantallas de fósforo: el canvas reemplaza a la lente CSS y a la retícula */
+.crt-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: -1;
+}
+.is-gl {
+  isolation: isolate;
+}
+.is-gl .lens,
+.is-gl .grid-bg {
+  visibility: hidden;
+}
+
+/* Rótulo de canal al hacer zapping */
+.osd-big {
+  position: fixed;
+  top: 64px;
+  left: var(--gutter);
+  z-index: 92;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  color: var(--accent);
+  font-family: var(--f-mono);
+  font-style: italic;
+  font-weight: 300;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 2px currentColor;
+}
+.osd-big__ch {
+  font-size: clamp(3rem, 9vw, 7.5rem);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+}
+.osd-big__name {
+  font-size: clamp(1rem, 2vw, 1.6rem);
+}
+
+/* Control remoto */
+.remote {
+  position: fixed;
+  right: var(--gutter);
+  bottom: 22px;
+  z-index: 82;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: var(--f-mono);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--accent);
+}
+.remote a {
+  color: inherit;
+  text-decoration: none;
+}
+.remote__main {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: color-mix(in srgb, #050505 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.remote__btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-style: normal;
+  transition: background-color 0.2s, color 0.2s;
+}
+span.remote__btn {
+  opacity: 0.3;
+}
+a.remote__btn:hover,
+a.remote__btn:focus-visible {
+  background: var(--accent);
+  color: #0c0c0a;
+}
+.remote__ch {
+  min-width: 4.6em;
+  text-align: center;
+  font-size: 0.95rem;
+}
+.remote__pad {
+  display: grid;
+  grid-template-columns: repeat(4, 34px);
+  gap: 4px;
+  padding: 6px;
+  background: color-mix(in srgb, #050505 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 0.25s, transform 0.35s var(--ease), visibility 0s 0.35s;
+}
+.remote:hover .remote__pad,
+.remote:focus-within .remote__pad {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.25s, transform 0.35s var(--ease);
+}
+.remote__pad a {
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 8px;
+  font-style: normal;
+}
+.remote__pad a:hover,
+.remote__pad a:focus-visible,
+.remote__pad a[aria-current] {
+  background: var(--accent);
+  color: #0c0c0a;
+}
+@media (max-width: 700px) {
+  .remote {
+    right: 50%;
+    transform: translateX(50%);
+    bottom: 14px;
+    align-items: center;
+  }
+}
+
+/* Vista previa flotante de la guía */
+.preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  width: 340px;
+  height: 230px;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+}
+.preview canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.55));
+}
+.preview__ch {
+  position: absolute;
+  left: 18px;
+  top: 12px;
+  font-family: var(--f-mono);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 0.9rem;
+  color: #d8ffe3;
+  text-shadow: 0 0 8px rgb(53 227 116 / 0.9);
 }

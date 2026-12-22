@@ -70,7 +70,9 @@ export const ui = {
     copied: 'señal recibida · correo copiado',
     skip: 'Saltar al contenido',
     langName: 'Español',
-    remoteHint: '← → cambiar de canal · 1–7 ir al canal',
+    remoteHint: '← → cambiar de canal · 1–7 ir al canal · 0 guía',
+    guide: 'guía de canales',
+    tvHint: '▾ sigue bajando para entrar al televisor',
   },
   en: {
     metaTitle: 'Felipe Vesga — Portfolio 2026 · Digital design',
@@ -141,7 +143,9 @@ export const ui = {
     copied: 'signal received · email copied',
     skip: 'Skip to content',
     langName: 'English',
-    remoteHint: '← → change channel · 1–7 go to channel',
+    remoteHint: '← → change channel · 1–7 go to channel · 0 guide',
+    guide: 'channel guide',
+    tvHint: '▾ keep scrolling to tune in',
   },
 } satisfies Record<Lang, unknown>;
 
