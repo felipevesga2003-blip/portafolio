@@ -314,8 +314,8 @@ function initPage() {
   if (tvSec) {
     on(tvSec, 'tv:enter', () => (lenis ? lenis.scrollTo('#proyectos', { duration: 1.6 }) : document.getElementById('proyectos')?.scrollIntoView()));
     if (canGL) {
-      import('./gl/tv')
-        .then(({ mountTV }) => mountTV(tvSec, signal))
+      import('./gl/tvPhoto')
+        .then(({ mountTVPhoto }) => mountTVPhoto(tvSec, signal))
         .then((off) => {
           if (!off) return tvFallback(tvSec);
           if (signal.aborted) return off();

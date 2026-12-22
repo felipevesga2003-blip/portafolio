@@ -117,20 +117,23 @@ const previews = await Promise.all(
     </section>
   </section>
 
-  <!-- 02 · Televisor (3D con WebGL; imagen como respaldo) -->
+  <!-- 02 · Televisor: la foto real del Figma + pantalla en vivo (WebGL) -->
   <section class="tv" data-labels="branding|UX/UI|3D" aria-label="branding · UX/UI · 3D">
     <div class="tv__stage">
-      <div class="tv__band tv__band--3d"></div>
-      <div class="tv__wrap">
+      <div class="tv__rig">
         <div class="tv__band"></div>
+        <div class="tv__floor"></div>
         <Image
           class="tv__img"
           src={tv}
           alt="Televisor CRT: CONTENIDO — branding, UX/UI, 3D"
-          widths={[600, 1000, 1400, 1900]}
-          sizes="(max-width: 800px) 92vw, 67vw"
-          quality={85}
+          widths={[900, 1600, 2400, 3000]}
+          sizes="(max-width: 800px) 150vw, 100vw"
+          quality={88}
         />
+        <div class="tv__spill"></div>
+        <div class="tv__screen"></div>
+        <span class="tv__led"></span>
       </div>
       <p class="tv__hint mono" aria-hidden="true">{t.tvHint}</p>
     </div>
@@ -447,49 +450,94 @@ const previews = await Promise.all(
   .tv {
     padding-top: clamp(1rem, 4vw, 3rem);
   }
-  .tv__wrap {
+  .tv__stage {
     position: relative;
-    width: min(70vw, 980px);
-    margin: 0 auto;
+    display: grid;
+    place-items: center;
+  }
+  .tv__rig {
+    position: relative;
+    width: min(70vw, 980px, 105svh);
+    aspect-ratio: 1;
     isolation: isolate;
+    will-change: transform;
   }
   .tv__band {
     position: absolute;
-    z-index: -1;
-    top: 56%;
+    z-index: -2;
+    top: 62%;
     bottom: 4%;
     left: 50%;
-    width: 100vw;
+    width: 160vw;
     translate: -50% 0;
     background: var(--signal);
   }
-  .tv__stage {
-    position: relative;
+  .tv__floor {
+    position: absolute;
+    z-index: -1;
+    left: 8%;
+    width: 84%;
+    top: 84.5%;
+    height: 11%;
+    background: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.28) 42%, transparent 70%);
+    filter: blur(10px);
   }
-  .tv__band--3d,
+  .tv__img {
+    position: relative;
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .tv__screen,
+  .tv__spill,
+  .tv__led {
+    position: absolute;
+    pointer-events: none;
+  }
+  .tv__screen {
+    left: 12.333%;
+    top: 19.6%;
+    width: 75.567%;
+    height: 53.9%;
+  }
+  .tv__screen :global(canvas) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .tv__spill {
+    left: 6%;
+    top: 13%;
+    width: 88%;
+    height: 66%;
+    background: radial-gradient(ellipse at 50% 46%, rgb(43 147 80 / 0.34), rgb(43 147 80 / 0.12) 46%, transparent 72%);
+    mix-blend-mode: screen;
+    filter: blur(16px);
+    opacity: 0;
+  }
+  .tv__led {
+    left: 56.2%;
+    top: 81.17%;
+    width: 0.9%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #35e3a8;
+    box-shadow: 0 0 6px 2px rgb(53 227 168 / 0.8), 0 0 18px 6px rgb(53 227 168 / 0.35);
+    opacity: 0;
+  }
   .tv__hint {
     display: none;
   }
-  .tv:global(.is-3d) .tv__stage {
+  .tv:global(.is-live) .tv__stage {
     height: 100svh;
     overflow: hidden;
   }
-  .tv:global(.is-3d) .tv__wrap {
-    display: none;
+  .tv:global(.is-live) .tv__screen {
+    pointer-events: auto;
+    cursor: pointer;
   }
-  .tv:global(.is-3d) .tv__band--3d {
-    display: block;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: auto;
-    width: auto;
-    translate: none;
-    background: var(--signal);
-    will-change: transform, height;
-  }
-  .tv:global(.is-3d) .tv__hint {
+  .tv:global(.is-live) .tv__hint {
     display: block;
     position: absolute;
     z-index: 3;
@@ -502,14 +550,6 @@ const previews = await Promise.all(
     font-size: 0.95rem;
     opacity: calc(1 - var(--fade, 0) * 4);
   }
-  .tv__stage :global(.tv__canvas) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    z-index: 1;
-  }
   .tv__stage::after {
     content: '';
     position: absolute;
@@ -518,12 +558,6 @@ const previews = await Promise.all(
     background: var(--bg);
     opacity: var(--fade, 0);
     pointer-events: none;
-  }
-  .tv__img {
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
-    transform-origin: 50% 70%;
   }
 
   /* ── Guía de canales ── */
@@ -721,8 +755,8 @@ const previews = await Promise.all(
     .row__blurb {
       grid-column: 1 / -1;
     }
-    .tv__wrap {
-      width: 92vw;
+    .tv__rig {
+      width: min(96vw, 105svh);
     }
   }
 </style>
