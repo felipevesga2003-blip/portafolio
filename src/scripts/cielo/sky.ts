@@ -251,7 +251,8 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
         float edge = smoothstep(0.18, 0.75, length(dn));
         vec2 off = d * uAmt * edge;
         vec4 c = texture2D(tDiffuse, vUv);
-        c.r = texture2D(tDiffuse, vUv + off).r;
+        // el rojo, a media intensidad: la franja cálida se nota menos que la fría
+        c.r = mix(c.r, texture2D(tDiffuse, vUv + off).r, 0.5);
         c.b = texture2D(tDiffuse, vUv - off).b;
         gl_FragColor = c;
         #include <colorspace_fragment>
@@ -532,7 +533,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     const goal = opt.reduce ? 0 : Math.min(1, v * 1.6) * hero;
     ca += (goal - ca) * Math.min(1, dt * (goal > ca ? 10 : 3.5));
     if (ca > 0.01) {
-      caMat.uniforms.uAmt.value = ca * 0.035;
+      caMat.uniforms.uAmt.value = ca * 0.022;
       renderer.setRenderTarget(rt);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
