@@ -8,7 +8,7 @@ import Picture from '../../components/Picture.astro';
 import LogoMeasure from '../../components/manual/LogoMeasure.astro';
 import { ui, contact } from '../../data/i18n';
 import { projects, img, altText, richText, statusLabel, brandSvg, brandPng, type Project } from '../../data/projects';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { chapterTheme, manualCopy } from '../../manual/chapters';
 import { LANGS, href, homeHref, projectHref, otherLang, type Lang } from '../../lib/paths';
 
@@ -24,6 +24,7 @@ const t = ui[lang];
 const c = manualCopy[lang];
 const th = chapterTheme[p.slug];
 const nth = chapterTheme[next.slug];
+const og = await getImage({ src: img(p.slug, 'hero'), width: 1200, format: 'jpg', quality: 82 });
 const hasLogo = !!(p.brand && th.logo);
 const original = p.brand?.construction?.kind === 'original' ? p.brand.construction : undefined;
 const rgb = (hex: string) => {
@@ -41,7 +42,7 @@ const onSwatch = (hex: string) => {
 };
 ---
 
-<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} bodyClass="manual chapter">
+<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} ogImage={og.src} bodyClass="manual chapter">
   <header class="cv" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
     <div class="cv__panel" style={`view-transition-name:plate-${p.slug}`}>
       <nav class="cv__nav" aria-label={lang === 'es' ? 'Navegación' : 'Navigation'}>

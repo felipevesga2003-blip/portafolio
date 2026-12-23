@@ -1,14 +1,111 @@
 ---
+/* 404 en el lenguaje del manual: la caja de medidas está, el logo no. */
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource/fragment-mono/latin-400.css';
+import '../styles/manual.css';
 import Base from '../layouts/Base.astro';
 import { ui } from '../data/i18n';
 import { homeHref } from '../lib/paths';
-const t = ui.es;
+const es = ui.es;
+const en = ui.en;
 ---
 
-<Base lang="es" path="/404/" title={t.notFoundTitle}>
-  <main id="main">
-    <h1>{t.notFoundTitle} · {ui.en.notFoundTitle}</h1>
-    <p>{t.notFoundBody}</p>
-    <p><a href={homeHref('es')}>{t.back}</a> · <a href={homeHref('en')}>{ui.en.back}</a></p>
+<Base lang="es" path="/404/" title={es.notFoundTitle} bodyClass="manual">
+  <main class="nf" id="main">
+    <a class="nf__name" href={homeHref('es')}>{es.name}</a>
+    <figure class="nf__box is-drawing" aria-hidden="true">
+      <svg viewBox="0 0 100 60">
+        <rect class="m" x="0.5" y="0.5" width="99" height="59" pathLength="1" />
+        <path class="m" d="M50 -8v76M-8 30h116" pathLength="1" />
+      </svg>
+      <span class="nf__dim mono">0 × 0</span>
+    </figure>
+    <div class="nf__text">
+      <h1>{es.notFoundTitle}</h1>
+      <p>{es.notFoundBody}</p>
+      <p lang="en" class="nf__en">{en.notFoundTitle}. {en.notFoundBody}</p>
+      <p class="nf__links">
+        <a href={homeHref('es')}>{es.back}</a>
+        <a href={homeHref('en')} lang="en">{en.back}</a>
+      </p>
+    </div>
   </main>
 </Base>
+
+<style>
+  .nf {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 2rem;
+    min-height: 100svh;
+    padding: clamp(18px, 2.2vw, 32px) var(--gutter) clamp(28px, 4vw, 56px);
+  }
+  .nf__name {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .nf__box {
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    width: min(56vw, 520px);
+    margin: 0;
+    color: var(--ink-3);
+    --ac: var(--ink);
+  }
+  .nf__box svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .nf__box .m {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.3;
+    stroke-dasharray: 1;
+    animation: nf-draw 700ms var(--ease-out) both;
+  }
+  @keyframes nf-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .nf__dim {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.6rem);
+  }
+  .nf h1 {
+    margin: 0;
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .nf__text p {
+    margin: 0.8rem 0 0;
+    max-width: 52ch;
+    color: var(--ink-2);
+  }
+  .nf__en {
+    font-size: 0.9375rem;
+  }
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.6rem;
+    font-weight: 650;
+  }
+  .nf__links a {
+    color: var(--ink);
+    text-underline-offset: 0.2em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nf__box .m {
+      animation: none;
+    }
+  }
+</style>
