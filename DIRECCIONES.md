@@ -48,6 +48,6 @@ algo que reaccione al mouse, nada parecido a Apple ni al estilo CRT anterior.
 
 | Orden | Dirección | Estado |
 |---|---|---|
-| 1 | C · El manual de marca | plan presentado (22-dic-2026) |
+| 1 | C · El manual de marca | fases 0–2 listas (rama `dir-manual`, vista previa /portafolio/v/manual/) · sigue fase 3: capítulo MamaCuchi |
 | 2 | B · El sistema de señalética | pendiente |
 | 3 | A · El cielo que se abre | pendiente (I+D del motor de nubes en paralelo cuando toque) |
