@@ -41,7 +41,8 @@ def main():
     crop = arg('--crop', None, int, 4)
     if crop:
         im = im.crop(tuple(crop))
-    im.thumbnail((2600, 2600), Image.LANCZOS)
+    mx = int(arg('--max', 2600))
+    im.thumbnail((mx, mx), Image.LANCZOS)
     I = np.asarray(im, np.float32) / 255
     H, W = I.shape[:2]
     blue = I[..., 2] - np.maximum(I[..., 0], I[..., 1])
@@ -67,63 +68,70 @@ def main():
     # bordes muy finos: el color descontaminado es ruidoso, se lleva hacia el gris de la nube
     lum = (0.2126 * F[..., 0] + 0.7152 * F[..., 1] + 0.0722 * F[..., 2])[..., None]
     w = np.clip((0.3 - a) / 0.3, 0, 1)[..., None]
-    F = F * (1 - w) + np.minimum(lum * 1.02, 1) * w
+    # el borde fino toma luz (blanco cálido), nunca un gris de sombra
+    F = F * (1 - w) + np.maximum(np.minimum(lum * 1.05, 1), 0.93) * w
 
-    solid = (a > 0.3).astype(np.uint8)
-    k = max(3, int(min(H, W) * 0.012)) | 1
-    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k * 3, k * 3)))
+    solid = (cv2.GaussianBlur(a, (0, 0), 2) > 0.5).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     n, lab, stats, _ = cv2.connectedComponentsWithStats(solid, 8)
     rs = np.random.default_rng(7)
+    catalog = []
     saved = 0
+    edge_zone = (a > 0.1).astype(np.uint8)
     for i in sorted(range(1, n), key=lambda i: -stats[i, cv2.CC_STAT_AREA]):
-        if stats[i, cv2.CC_STAT_AREA] < arg('--min', 0.015) * H * W:
+        x, y, w, h, area = stats[i]
+        if area < arg('--min', 0.0015) * H * W or area < 1500:
             continue
-        grow = int(min(H, W) * 0.09) | 1
-        zone = cv2.dilate((lab == i).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grow, grow)))
-        zone = cv2.GaussianBlur(zone.astype(np.float32), (0, 0), grow / 2)
-        al = a * np.clip(zone * 1.6, 0, 1) ** 2
+        comp = (lab == i).astype(np.uint8)
+        # margen proporcional al tamaño de la nube: conserva sus jirones, no a las vecinas
+        size = np.sqrt(area)
+        grow = int(size * 0.18) | 1
+        zone = cv2.dilate(comp, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grow, grow)))
+        # la nube (con su halo tenue) no puede tocar el borde de la foto: se descarta entera
+        reach = zone * edge_zone
+        ys, xs = np.where(reach > 0)
+        if xs.min() <= 3 or ys.min() <= 3 or xs.max() >= W - 4 or ys.max() >= H - 4:
+            continue
+        soft = cv2.GaussianBlur(zone.astype(np.float32), (0, 0), grow / 3)
+        al = a * np.clip(soft * 1.5, 0, 1)
+        # micronubes: fragmentos sueltos que no pertenecen a la nube principal
+        frag = (al > 0.12).astype(np.uint8)
+        nf, lf, sf, _ = cv2.connectedComponentsWithStats(frag, 8)
+        keep = np.zeros_like(frag)
+        main = max(range(1, nf), key=lambda j: sf[j, cv2.CC_STAT_AREA]) if nf > 1 else 0
+        for j in range(1, nf):
+            if j == main or sf[j, cv2.CC_STAT_AREA] > 0.25 * sf[main, cv2.CC_STAT_AREA]:
+                keep |= (lf == j).astype(np.uint8)
+        keep = cv2.dilate(keep, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(size * 0.06) | 1,) * 2))
+        al *= cv2.GaussianBlur(keep.astype(np.float32), (0, 0), max(2, size * 0.02))
         ys, xs = np.where(al > 0.01)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
         al = al[y0:y1, x0:x1].copy()
-        rgb = F[y0:y1, x0:x1]
-        h2, w2 = al.shape
-        ramp = np.ones_like(al)
-        f = int(max(h2, w2) * 0.28)
-        lin = np.linspace(0, 1, f)
-        if x0 <= 2:
-            ramp[:, :f] = np.minimum(ramp[:, :f], lin[None, :])
-        if x1 >= W - 2:
-            ramp[:, -f:] = np.minimum(ramp[:, -f:], lin[::-1][None, :])
-        if y0 <= 2:
-            ramp[:f, :] = np.minimum(ramp[:f, :], lin[:, None])
-        if y1 >= H - 2:
-            ramp[-f:, :] = np.minimum(ramp[-f:, :], lin[::-1][:, None])
-        if ramp.min() < 1:
-            noise = np.zeros_like(al)
-            amp = 1.0
-            for o in (6, 12, 24, 48):
-                g = rs.random((o, max(2, int(o * w2 / h2)))).astype(np.float32)
-                noise += cv2.resize(g, (w2, h2), interpolation=cv2.INTER_CUBIC) * amp
-                amp *= 0.5
-            noise = (noise - noise.min()) / max(1e-6, noise.max() - noise.min())
-            dens = cv2.GaussianBlur(al, (0, 0), max(2, f / 40))
-            T = (1 - ramp) * 1.3 + (noise - 0.5) * 1.1 * (1 - ramp)
-            x = np.clip((dens - T + 0.1) / 0.25, 0, 1)
-            al = al * x * x * (3 - 2 * x) * np.clip(ramp * 10, 0, 1)
-        pad = 8
-        rgba = np.dstack([rgb, al])
-        rgba = np.pad(rgba, ((pad, pad), (pad, pad), (0, 0)))
-        # color donde no hay nube: el de la nube más cercana (evita halos al filtrar)
+        rgb = F[y0:y1, x0:x1].copy()
+        # complejidad del contorno (1 = círculo); el tamaño real en la foto
+        m = (cv2.GaussianBlur(al, (0, 0), 2) > 0.5).astype(np.uint8)
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        per = sum(cv2.arcLength(c, True) for c in cs)
+        ar = max(1.0, float(m.sum()))
+        cx = per * per / (4 * np.pi * ar)
+        pad = 10
+        rgba = np.pad(np.dstack([rgb, al]), ((pad, pad), (pad, pad), (0, 0)))
         dil = cv2.dilate(rgba[..., :3], np.ones((9, 9), np.uint8))
-        m = (rgba[..., 3] < 0.02)[..., None]
-        rgba[..., :3] = np.where(m, dil, rgba[..., :3])
+        mm = (rgba[..., 3] < 0.02)[..., None]
+        rgba[..., :3] = np.where(mm, dil, rgba[..., :3])
         dither = rs.random(rgba.shape).astype(np.float32)
         out = Image.fromarray(np.clip(rgba * 255 + dither, 0, 255).astype(np.uint8), 'RGBA')
-        out.thumbnail((1400, 1400), Image.LANCZOS)
-        name = f'{prefix}-{saved + 1}.webp'
-        out.save(os.path.join(outdir, name), quality=92, alpha_quality=100, method=6)
-        print(name, out.size)
+        out.thumbnail((int(arg('--out', 1200)),) * 2, Image.LANCZOS)
+        name = f'{prefix}-{saved + 1}'
+        out.save(os.path.join(outdir, name + '.webp'), quality=90, alpha_quality=100, method=6)
+        catalog.append({'name': name, 'w': out.width, 'h': out.height, 'size': round(float(size), 1), 'complexity': round(float(cx), 2)})
         saved += 1
+    cat_path = os.path.join(outdir, 'catalog.json')
+    import json
+    allc = json.load(open(cat_path)) if os.path.exists(cat_path) else []
+    allc = [c for c in allc if not c['name'].startswith(prefix + '-')] + catalog
+    json.dump(allc, open(cat_path, 'w'), indent=1)
+    print(prefix, len(catalog), 'nubes')
 
 
 if __name__ == '__main__':

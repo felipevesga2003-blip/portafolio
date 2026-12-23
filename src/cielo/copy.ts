@@ -13,7 +13,7 @@ export const cieloCopy = {
     open: 'Ver proyecto',
     aboutTitle: 'En tierra',
     contactTitle: '¿Tienes una marca por aterrizar?',
-    credits: 'Nubes: fotografías de Thomas Bresson (Wikimedia Commons, CC BY 3.0), recortadas y modificadas.',
+    credits: 'Nubes: fotografías de Thomas Bresson y AmanovDmitry (Wikimedia Commons, CC BY 3.0 y 4.0), recortadas y modificadas.',
     creditsLink: 'Licencia',
   },
   en: {
@@ -27,7 +27,7 @@ export const cieloCopy = {
     open: 'View project',
     aboutTitle: 'On the ground',
     contactTitle: 'Got a brand that needs landing?',
-    credits: 'Clouds: photographs by Thomas Bresson (Wikimedia Commons, CC BY 3.0), cut out and modified.',
+    credits: 'Clouds: photographs by Thomas Bresson and AmanovDmitry (Wikimedia Commons, CC BY 3.0 and 4.0), cut out and modified.',
     creditsLink: 'License',
   },
 } satisfies Record<Lang, Record<string, string>>;

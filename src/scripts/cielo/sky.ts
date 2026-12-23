@@ -26,13 +26,9 @@ import {
   type Texture,
 } from 'three';
 
-const files = import.meta.glob<string>('/src/assets/cielo/c-*.webp', { eager: true, query: '?url', import: 'default' });
-const src = (n: string) => files[`/src/assets/cielo/c-${n}.webp`];
-
-const BANKS = ['n77-1', 'n77-2', 'n65-1', 'n64-1'];
-const PUFFS = ['n73-1', 'n74-1', 'n71-2', 'n77-2', 'n64-1'];
-const TOWERS = ['n74-1', 'n73-1'];
-const VEILS = ['n73-2', 'n73-3'];
+import catalog from '../../cielo/clouds.json';
+const files = import.meta.glob<string>('/src/assets/cielo/k-*.webp', { eager: true, query: '?url', import: 'default' });
+const src = (n: string) => files[`/src/assets/cielo/k-${n}.webp`];
 
 export interface SkyState {
   p: number;
@@ -53,8 +49,8 @@ export interface SkyOptions {
 const C = (h: string) => new Color(h);
 type Env = { sky: Color; sun: Color; amb: Color };
 const PAL = {
-  deep: { sky: C('#1F4FA8'), sun: C('#FFFDF8'), amb: C('#DDE5F2') },
-  high: { sky: C('#4A86E0'), sun: C('#FFFDF9'), amb: C('#E0E7F3') },
+  deep: { sky: C('#2E86D8'), sun: C('#FFFDF8'), amb: C('#DDE5F2') },
+  high: { sky: C('#56A2E6'), sun: C('#FFFDF9'), amb: C('#E0E7F3') },
   inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#DCE3EE') },
   under: { sky: C('#8FB2DE'), sun: C('#F8F9FC'), amb: C('#C9D2E2') },
   clear: { sky: C('#BCDCF3'), sun: C('#FFF8F0'), amb: C('#D3DAE6') },
@@ -187,6 +183,7 @@ const FRAG = /* glsl */ `
     // sombra azulada del cielo (como en un cielo real); el detalle de la foto se conserva
     float l = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
     float lit = smoothstep(0.0, 0.85, clamp((l - 0.38) / 0.58, 0.0, 1.0));
+    lit = max(lit, pow(1.0 - t.a, 1.3)); // el borde fino deja pasar luz: nunca gris
     vec3 shadowC = mix(uAmb, uSky, 0.38) * 0.9;
     vec3 relit = mix(shadowC, uSun, lit) * mix(0.9, 1.06, diff) * vert;
     vec3 col = mix(t.rgb * 1.08, relit, 0.78);
@@ -233,7 +230,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     uNear1: { value: 18 },
   };
 
-  const names = [...new Set([...BANKS, ...PUFFS, ...TOWERS, ...VEILS])];
+  const names = catalog.map((c) => c.n);
   const tex: Record<string, Texture> = {};
   const loader = new TextureLoader();
   await Promise.all(
@@ -258,7 +255,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
   const geo = new PlaneGeometry(1, 1);
   const clouds: Cloud[] = [];
-  const add = (name: string, x: number, top: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1) => {
+  const add = (name: string, x: number, base: number, z: number, w: number, flip: boolean, opens: boolean, gain = 1) => {
     const t = tex[name];
     const img = t.image as HTMLImageElement;
     const h = (w * img.height) / img.width;
@@ -281,43 +278,53 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     });
     const mesh = new Mesh(geo, mat);
     mesh.scale.set(w, h, 1);
-    const by = top - h / 2;
+    const by = base + h / 2; // las bases quedan alineadas (nivel de condensación)
     mesh.position.set(x, by, z);
     scene.add(mesh);
     clouds.push({ mesh, bx: x, by, push: 18 + 34 * (1 - Math.min(Math.abs(x) / 90, 1)), phase: r() * 6.28, opens, par });
   };
 
-  // reparto: mismo esquema que la primera versión (la que se veía bien distribuida)
-  const r = rng(11);
-  const pick = (arr: string[]) => arr[Math.floor(r() * arr.length)];
-  const nSea = opt.mobile ? 16 : 24;
-  for (let i = 0; i < nSea; i++) {
-    const z = 30 - Math.pow(r(), 0.8) * 520;
-    const spread = 160 * (1 + -z / 380);
-    add(pick(BANKS), (r() * 2 - 1) * spread, -1 + r() * 6, z, (50 + r() * 55) * (1 + -z / 520), r() > 0.5, z > -280, 0.82 + r() * 0.18);
-  }
-  // torres de cúmulo que asoman por encima del mar de nubes, a distintas alturas
-  const nTow = opt.mobile ? 4 : 6;
-  for (let i = 0; i < nTow; i++) {
-    const z = -40 - r() * 380;
-    const side = i % 2 ? 1 : -1;
-    add(pick(TOWERS), side * (40 + r() * 150) * (1 + -z / 400), 10 + r() * 16, z, (55 + r() * 40) * (1 + -z / 600), r() > 0.5, z > -280, 0.9 + r() * 0.1);
-  }
-  const nPuff = opt.mobile ? 12 : 18;
-  for (let i = 0; i < nPuff; i++) {
-    const z = 20 - r() * 300;
-    add(pick(PUFFS), (r() * 2 - 1) * 95, -4 - r() * 22, z, 18 + r() * 30, r() > 0.5, true, 0.85 + r() * 0.15);
-  }
-  // velos finos para la sensación de atravesar la nube
-  for (let i = 0; i < (opt.mobile ? 4 : 6); i++) {
-    const z = -10 - (i / 10) * 120;
-    add(pick(VEILS), (r() * 2 - 1) * 20, -2 - r() * 16, z, 40 + r() * 30, r() > 0.5, true, 0.6);
-  }
-  // el pasillo: nubes grandes justo en la trayectoria, son las que se abren
-  const nPath = opt.mobile ? 7 : 10;
-  for (let i = 0; i < nPath; i++) {
-    const z = 0 - (i / nPath) * 110 - r() * 8;
-    add(pick(PUFFS), (r() * 2 - 1) * 16, -2 - r() * 18, z, 30 + r() * 26, r() > 0.5, true, 0.85 + r() * 0.15);
+  // un campo de cúmulos de buen tiempo: cada nube aparece UNA vez; bases a la misma altura;
+  // las nítidas y complejas cerca y grandes, las simples y suaves lejos; huecos de cielo
+  // limpio entre grupos. Coordenadas compuestas a mano para la primera vista.
+  const r = rng(5);
+  const byTier = (t: string) => catalog.filter((c) => c.tier === t).map((c) => c.n);
+  const layout: Record<string, [number, number, number][]> = {
+    near: [
+      [-58, -22, 92],
+      [62, -48, 96],
+      [-14, -92, 78],
+      [34, 6, 66],
+    ],
+    mid: [
+      [-118, -150, 70],
+      [100, -175, 64],
+      [8, -215, 58],
+      [-62, -262, 56],
+      [150, -262, 62],
+      [-178, -300, 60],
+      [64, -325, 54],
+    ],
+    far: [
+      [-40, -390, 64],
+      [130, -410, 58],
+      [-210, -430, 62],
+      [260, -455, 66],
+      [30, -480, 56],
+      [-120, -505, 60],
+      [190, -530, 58],
+      [-290, -540, 64],
+      [80, -560, 52],
+    ],
+  };
+  for (const tier of ['far', 'mid', 'near']) {
+    const names = byTier(tier);
+    layout[tier].forEach(([x, z, w], i) => {
+      const n = names[i % names.length];
+      const base = -30 + (r() - 0.5) * 3 + (tier === 'far' ? -2 : 0);
+      const gain = tier === 'near' ? 0.97 : tier === 'mid' ? 0.92 : 0.85;
+      add(n, x, base, z, w, r() > 0.5, z > -290, gain);
+    });
   }
 
   // titulares planos dentro de la escena

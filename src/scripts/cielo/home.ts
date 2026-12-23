@@ -112,7 +112,7 @@ function update() {
   alti.style.opacity = String(1 - altiOut);
 
   // sin WebGL el altímetro también baja con el scroll
-  if (!sky) onFrame({ altitude: 10000 * (1 - clamp(y / Math.max(1, groundTop))), sky: '#1F4FA8' });
+  if (!sky) onFrame({ altitude: 10000 * (1 - clamp(y / Math.max(1, groundTop))), sky: '#2E86D8' });
 }
 
 measure();
