@@ -166,7 +166,12 @@ const FRAG = /* glsl */ `
     float depth = texture2D(map, uv).g;
     uv += uParallax * (depth - 0.5);
     vec3 m = texture2D(map, uv).rgb;
-    float v = m.r;
+    // punto negro: el ruido de la foto y de la compresión no debe sumarse al cielo (grano,
+    // líneas rectas en el borde de la imagen); un poco más de contraste para leer la forma
+    float v = clamp((m.r - 0.075) / 0.925, 0.0, 1.0);
+    v = pow(v, 1.18);
+    vec2 e2 = min(vUv, 1.0 - vUv);
+    v *= smoothstep(0.0, 0.06, min(e2.x, e2.y));
     if (v < 0.002) discard;
     // normales desde el mapa de profundidad
     float hx = texture2D(map, uv + vec2(texel.x, 0.0)).g - texture2D(map, uv - vec2(texel.x, 0.0)).g;
@@ -179,7 +184,8 @@ const FRAG = /* glsl */ `
     vec3 light = uAmb * (0.55 + 0.45 * m.g) + uSun * (diff * 0.75 + rim * 1.4);
     vec3 col = v * light;
     float f = smoothstep(uFogNear, uFogFar, vDist);
-    col *= gain * (1.0 - f * 0.7) * smoothstep(uNear0, uNear1, vDist);
+    // opacidad por distancia: las lejanas pierden fuerza (perspectiva aérea)
+    col *= gain * (1.0 - f * 0.78) * smoothstep(uNear0, uNear1, vDist);
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }
@@ -272,23 +278,23 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   // reparto: mismo esquema que la primera versión (la que se veía bien distribuida)
   const r = rng(11);
   const pick = (arr: string[]) => arr[Math.floor(r() * arr.length)];
-  const nSea = opt.mobile ? 22 : 34;
+  const nSea = opt.mobile ? 16 : 24;
   for (let i = 0; i < nSea; i++) {
     const z = 30 - Math.pow(r(), 0.8) * 520;
     const spread = 160 * (1 + -z / 380);
-    add(pick(BANKS), (r() * 2 - 1) * spread, -1 + r() * 6, z, (50 + r() * 55) * (1 + -z / 520), r() > 0.5, z > -280, 0.72 + r() * 0.18);
+    add(pick(BANKS), (r() * 2 - 1) * spread, -1 + r() * 6, z, (50 + r() * 55) * (1 + -z / 520), r() > 0.5, z > -280, 0.5 + r() * 0.3);
   }
   // torres de cúmulo que asoman por encima del mar de nubes, a distintas alturas
-  const nTow = opt.mobile ? 5 : 8;
+  const nTow = opt.mobile ? 4 : 6;
   for (let i = 0; i < nTow; i++) {
     const z = -40 - r() * 380;
     const side = i % 2 ? 1 : -1;
-    add(pick(TOWERS), side * (40 + r() * 150) * (1 + -z / 400), 10 + r() * 16, z, (55 + r() * 40) * (1 + -z / 600), r() > 0.5, z > -280);
+    add(pick(TOWERS), side * (40 + r() * 150) * (1 + -z / 400), 10 + r() * 16, z, (55 + r() * 40) * (1 + -z / 600), r() > 0.5, z > -280, 0.7 + r() * 0.2);
   }
-  const nPuff = opt.mobile ? 16 : 24;
+  const nPuff = opt.mobile ? 12 : 18;
   for (let i = 0; i < nPuff; i++) {
     const z = 20 - r() * 300;
-    add(pick(PUFFS), (r() * 2 - 1) * 95, -4 - r() * 22, z, 18 + r() * 30, r() > 0.5, true, 0.8);
+    add(pick(PUFFS), (r() * 2 - 1) * 95, -4 - r() * 22, z, 18 + r() * 30, r() > 0.5, true, 0.55 + r() * 0.3);
   }
   // velos finos para la sensación de atravesar la nube
   for (let i = 0; i < (opt.mobile ? 4 : 6); i++) {
@@ -299,7 +305,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const nPath = opt.mobile ? 7 : 10;
   for (let i = 0; i < nPath; i++) {
     const z = 0 - (i / nPath) * 110 - r() * 8;
-    add(pick(PUFFS), (r() * 2 - 1) * 16, -2 - r() * 18, z, 30 + r() * 26, r() > 0.5, true, 0.85);
+    add(pick(PUFFS), (r() * 2 - 1) * 16, -2 - r() * 18, z, 30 + r() * 26, r() > 0.5, true, 0.6 + r() * 0.25);
   }
 
   // titulares planos dentro de la escena
