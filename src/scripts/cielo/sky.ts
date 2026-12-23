@@ -57,8 +57,8 @@ const PAL = {
   inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#DCE3EE') },
   under: { sky: C('#8FB2DE'), sun: C('#FFFFFF'), amb: C('#EEF2F8') },
   clear: { sky: C('#BCDCF3'), sun: C('#FFFCF6'), amb: C('#F0F3F8') },
-  peach: { sky: C('#F6D5B4'), sun: C('#FFF1E0'), amb: C('#F8D8C8') },
-  gold: { sky: C('#F3BD8C'), sun: C('#FFE6C6'), amb: C('#F6CDB4') },
+  peach: { sky: C('#F6D5B4'), sun: C('#FFF8EE'), amb: C('#E7B2A8') },
+  gold: { sky: C('#F3BD8C'), sun: C('#FFF5E6'), amb: C('#DFA294') },
 };
 const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -189,10 +189,11 @@ const FRAG = /* glsl */ `
     float l = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
     float lit = smoothstep(0.0, 0.85, clamp((l - 0.38) / 0.58, 0.0, 1.0));
     lit = max(lit, pow(1.0 - t.a, 1.3)); // el borde fino deja pasar luz: nunca gris
-    vec3 shadowC = mix(uAmb, uSky, 0.38) * uShadowK;
+    lit = mix(lit, mix(0.6, 1.0, smoothstep(0.0, 0.6, lit)), uDusk);
+    vec3 shadowC = mix(uAmb, uSky, mix(0.38, 0.12, uDusk)) * mix(uShadowK, 1.0, uDusk);
     vec3 relit = mix(shadowC, uSun, lit) * mix(mix(0.9, 0.97, uDusk), 1.06, diff) * vert;
     // al atardecer el color propio de la foto (gris azulado de día) cede ante la luz cálida
-    vec3 photo = mix(t.rgb, vec3(l) * uSun, uDusk);
+    vec3 photo = mix(t.rgb, uSun * (0.72 + 0.34 * l), uDusk);
     vec3 col = mix(photo, relit, mix(0.78, 0.9, uDusk));
     // borde muy fino: algo de luz atravesada (sutil, para no dibujar contornos)
     col = mix(col, uSun, pow(1.0 - t.a, 3.0) * 0.25);
@@ -202,10 +203,11 @@ const FRAG = /* glsl */ `
     // curva con hombro: las altas luces se comprimen hasta ~96 % en lugar de quemarse;
     // medios y sombras quedan intactos (así la cima conserva su relieve)
     vec3 over = max(col - 0.62, 0.0);
-    col = min(col, 0.62) + 0.29 * (1.0 - exp(-over / 0.26));
-    float f = smoothstep(uFogNear, uFogFar, vDist);
+    col = min(col, 0.62) + mix(0.29, 0.36, uDusk) * (1.0 - exp(-over / 0.26));
+    float f = smoothstep(uFogNear, uFogFar, vDist) * (1.0 - 0.6 * uDusk);
     col = mix(col, uSky, f * 0.38);
     a *= gain * (1.0 - f * 0.35) * smoothstep(uNear0, uNear1, vDist);
+    a = min(1.0, a * mix(1.0, 1.5, uDusk));
     gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
   }
