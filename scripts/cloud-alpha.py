@@ -44,6 +44,9 @@ def main():
     mx = int(arg('--max', 2600))
     im.thumbnail((mx, mx), Image.LANCZOS)
     I = np.asarray(im, np.float32) / 255
+    # quitar los bloques JPEG de la foto: el filtro bilateral alisa escalones pequeños de color
+    # y respeta los bordes reales de la nube
+    I = cv2.bilateralFilter(I, 9, 0.04, 4)
     H, W = I.shape[:2]
     blue = I[..., 2] - np.maximum(I[..., 0], I[..., 1])
     sky = blue > max(0.06, float(np.percentile(blue, 70)) * 0.55)
@@ -116,9 +119,11 @@ def main():
         cx = per * per / (4 * np.pi * ar)
         # los bloques JPEG de la foto de origen se amplifican en lo tenue: ahí la opacidad se
         # suaviza (el cuerpo de la nube conserva su detalle)
-        al_s = cv2.GaussianBlur(al, (0, 0), 5)
-        wa = np.clip((al_s - 0.25) / 0.45, 0, 1)
-        al = al * wa + al_s * (1 - wa)
+        # el suavizado solo puede quitar opacidad (min): nunca expande la nube hacia afuera,
+        # que era lo que formaba un resplandor blanco alrededor
+        al_s = cv2.GaussianBlur(al, (0, 0), 4)
+        wa = np.clip((al - 0.25) / 0.45, 0, 1)
+        al = al * wa + np.minimum(al, al_s) * (1 - wa)
         # color liso donde la nube es casi transparente (no aporta detalle): así la compresión
         # no tiene variaciones que convertir en cuadros
         smooth_rgb = cv2.GaussianBlur(rgb, (0, 0), 6)
