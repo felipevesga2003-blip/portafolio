@@ -52,8 +52,8 @@ const PAL = {
   deep: { sky: C('#2E86D8'), sun: C('#FFFDF8'), amb: C('#DDE5F2') },
   high: { sky: C('#56A2E6'), sun: C('#FFFDF9'), amb: C('#E0E7F3') },
   inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#DCE3EE') },
-  under: { sky: C('#8FB2DE'), sun: C('#F8F9FC'), amb: C('#C9D2E2') },
-  clear: { sky: C('#BCDCF3'), sun: C('#FFF8F0'), amb: C('#D3DAE6') },
+  under: { sky: C('#8FB2DE'), sun: C('#FFFFFF'), amb: C('#EEF2F8') },
+  clear: { sky: C('#BCDCF3'), sun: C('#FFFCF6'), amb: C('#F0F3F8') },
   peach: { sky: C('#F6D5B4'), sun: C('#FFE6C8'), amb: C('#DCCAD0') },
   gold: { sky: C('#F3BD8C'), sun: C('#FFD7A8'), amb: C('#D2B9C1') },
 };
@@ -155,6 +155,7 @@ const FRAG = /* glsl */ `
   uniform vec3 uSun;
   uniform vec3 uAmb;
   uniform vec3 uSky;
+  uniform float uShadowK;
   uniform vec3 uLight;
   uniform vec2 uParallax;
   uniform float uFogNear;
@@ -184,7 +185,7 @@ const FRAG = /* glsl */ `
     float l = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
     float lit = smoothstep(0.0, 0.85, clamp((l - 0.38) / 0.58, 0.0, 1.0));
     lit = max(lit, pow(1.0 - t.a, 1.3)); // el borde fino deja pasar luz: nunca gris
-    vec3 shadowC = mix(uAmb, uSky, 0.38) * 0.9;
+    vec3 shadowC = mix(uAmb, uSky, 0.38) * uShadowK;
     vec3 relit = mix(shadowC, uSun, lit) * mix(0.9, 1.06, diff) * vert;
     vec3 col = mix(t.rgb * 1.08, relit, 0.78);
     // borde muy fino: algo de luz atravesada (sutil, para no dibujar contornos)
@@ -193,7 +194,7 @@ const FRAG = /* glsl */ `
     float back = max(-uLight.z, 0.0);
     col += uSun * pow(1.0 - t.a, 2.0) * back * 0.55;
     float f = smoothstep(uFogNear, uFogFar, vDist);
-    col = mix(col, uSky, f * 0.55);
+    col = mix(col, uSky, f * 0.38);
     a *= gain * (1.0 - f * 0.35) * smoothstep(uNear0, uNear1, vDist);
     gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
@@ -223,6 +224,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     uSun: { value: new Color() },
     uAmb: { value: new Color() },
     uSky: { value: new Color() },
+    uShadowK: { value: 0.9 },
     uLight: { value: new Vector3(0.5, 0.6, 0.6).normalize() },
     uFogNear: { value: 160 },
     uFogFar: { value: 620 },
@@ -317,6 +319,28 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       [80, -560, 52],
     ],
   };
+  // sutiles: unas altas y lejanas arriba, otras cercanas asomando abajo (cielo completo)
+  layout.high = [
+    [-150, -330, 70],
+    [120, -380, 62],
+    [-20, -430, 58],
+    [260, -300, 66],
+  ];
+  layout.low = [
+    [-70, 18, 34],
+    [80, 22, 30],
+    [10, 26, 26],
+  ];
+  const extra = byTier('extra');
+  const pools: Record<string, string[]> = { high: extra.slice(0, 4), low: extra.slice(4, 7) };
+  for (const tier of ['high', 'low'] as const) {
+    layout[tier].forEach(([x, z, w], i) => {
+      const n = pools[tier][i];
+      if (!n) return;
+      const base = tier === 'high' ? 70 + r() * 30 : -16 + r() * 3;
+      add(n, x, base, z, w, r() > 0.5, false, tier === 'high' ? 0.5 : 0.7);
+    });
+  }
   for (const tier of ['far', 'mid', 'near']) {
     const names = byTier(tier);
     layout[tier].forEach(([x, z, w], i) => {
@@ -421,6 +445,8 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     G.uSun.value.copy(env.sun);
     G.uAmb.value.copy(env.amb);
     G.uSky.value.copy(env.sky);
+    // bajo la capa el cielo es claro: las sombras de las nubes también (blancas, no grises)
+    G.uShadowK.value = MathUtils.lerp(0.9, 1.04, smooth((-y - 4) / 20));
     // de día la luz llega de lado y desde la cámara; al atardecer baja y queda detrás (contraluz)
     const dusk = smooth((q - 0.2) / 0.55);
     G.uLight.value.set(MathUtils.lerp(0.45, 0.85, dusk), MathUtils.lerp(0.75, 0.12, dusk), MathUtils.lerp(0.5, -0.55, dusk)).normalize();
@@ -433,7 +459,11 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     for (const c of clouds) {
       const s = c.bx === 0 ? 1 : Math.sign(c.bx);
       const drift = Math.sin(time * 0.05 + c.phase) * 2.2 + time * 0.5;
-      c.mesh.position.x = c.bx + (c.opens ? s * c.push * open : 0) + drift;
+      let x = c.bx + (c.opens ? s * c.push * open : 0) + drift;
+      const dz = Math.max(30, camera.position.z - c.mesh.position.z);
+      const half = dz * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect + c.mesh.scale.x * 0.75 + 20;
+      x = ((((x - camera.position.x + half) % (2 * half)) + 2 * half) % (2 * half)) - half + camera.position.x;
+      c.mesh.position.x = x;
       c.mesh.position.y = c.by + Math.sin(time * 0.04 + c.phase * 2) * 0.5;
       const d = Math.max(20, c.mesh.position.z < camera.position.z ? camera.position.z - c.mesh.position.z : 20);
       c.par.set(-eased.mx, eased.my).multiplyScalar(1.2 / d);

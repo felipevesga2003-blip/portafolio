@@ -114,6 +114,21 @@ def main():
         per = sum(cv2.arcLength(c, True) for c in cs)
         ar = max(1.0, float(m.sum()))
         cx = per * per / (4 * np.pi * ar)
+        # los bloques JPEG de la foto de origen se amplifican en lo tenue: ahí la opacidad se
+        # suaviza (el cuerpo de la nube conserva su detalle)
+        al_s = cv2.GaussianBlur(al, (0, 0), 5)
+        wa = np.clip((al_s - 0.25) / 0.45, 0, 1)
+        al = al * wa + al_s * (1 - wa)
+        # color liso donde la nube es casi transparente (no aporta detalle): así la compresión
+        # no tiene variaciones que convertir en cuadros
+        smooth_rgb = cv2.GaussianBlur(rgb, (0, 0), 6)
+        wsm = np.clip((al - 0.15) / 0.45, 0, 1)[..., None]
+        rgb = rgb * wsm + smooth_rgb * (1 - wsm)
+        if '--crisp' in sys.argv:
+            # realce suave de la forma en el borde (bultos más definidos, sin borde duro)
+            blur = cv2.GaussianBlur(al, (0, 0), 2.5)
+            edge = np.clip(al * (1 - al) * 4, 0, 1)
+            al = np.clip(al + (al - blur) * 0.9 * edge, 0, 1)
         pad = 10
         rgba = np.pad(np.dstack([rgb, al]), ((pad, pad), (pad, pad), (0, 0)))
         dil = cv2.dilate(rgba[..., :3], np.ones((9, 9), np.uint8))
@@ -123,7 +138,7 @@ def main():
         out = Image.fromarray(np.clip(rgba * 255 + dither, 0, 255).astype(np.uint8), 'RGBA')
         out.thumbnail((int(arg('--out', 1200)),) * 2, Image.LANCZOS)
         name = f'{prefix}-{saved + 1}'
-        out.save(os.path.join(outdir, name + '.webp'), quality=90, alpha_quality=100, method=6)
+        out.save(os.path.join(outdir, name + '.webp'), quality=97, alpha_quality=100, method=6)
         catalog.append({'name': name, 'w': out.width, 'h': out.height, 'size': round(float(size), 1), 'complexity': round(float(cx), 2)})
         saved += 1
     cat_path = os.path.join(outdir, 'catalog.json')
