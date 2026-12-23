@@ -24,6 +24,7 @@ import {
   TextureLoader,
   Vector2,
   Vector3,
+  Vector4,
   WebGLRenderer,
   CatmullRomCurve3,
   type Texture,
@@ -135,11 +136,17 @@ function textPlane(text: string, color: string, font: string, nLines: number, an
 }
 
 const VERT = /* glsl */ `
+  uniform vec4 warp; // desplazamiento x de las esquinas: abajo-izq, abajo-der, arriba-izq, arriba-der
   varying vec2 vUv;
   varying float vDist;
   void main() {
     vUv = uv;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    // transformación libre (como arrastrar una esquina en Photoshop): la nube se alarga un poco
+    vec3 pos = position;
+    float b = mix(warp.x, warp.y, uv.x);
+    float t = mix(warp.z, warp.w, uv.x);
+    pos.x += mix(b, t, uv.y);
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
   }
@@ -167,12 +174,7 @@ const FRAG = /* glsl */ `
     uv += uParallax * (depth - 0.5);
     vec3 m = texture2D(map, uv).rgb;
     // el borde de la imagen se desvanece (nunca una línea recta)
-    // sin cortar el degradado: un nivel de negro mínimo y una compuerta con la nube desenfocada
-    // (mipmap). Junto a la nube el borde conserva todo su desvanecimiento; en cielo vacío el
-    // ruido suelto de la foto y de la compresión se apaga.
-    float v = clamp((m.r - 0.012) / 0.988, 0.0, 1.0);
-    float near = texture(map, uv, 4.5).r;
-    v *= smoothstep(0.018, 0.075, near);
+    float v = m.r; // la nube tal cual: su degradado fotográfico intacto
     vec2 e2 = min(vUv, 1.0 - vUv);
     v *= smoothstep(0.0, 0.06, min(e2.x, e2.y));
     if (v < 0.002) discard;
@@ -191,6 +193,9 @@ const FRAG = /* glsl */ `
     col *= gain * (1.0 - f * 0.78) * smoothstep(uNear0, uNear1, vDist);
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
+    // tramado de medio nivel: rompe los escalones de 8 bits en los degradados tenues
+    float dn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    gl_FragColor.rgb = max(gl_FragColor.rgb + (dn - 0.5) / 255.0 * step(0.004, v), 0.0);
   }
 `;
 
@@ -260,6 +265,8 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
         flip: { value: flip ? 1 : 0 },
         gain: { value: gain },
         uParallax: { value: par },
+        // cada nube con su propia deformación leve (hasta ±9 % del ancho en una esquina)
+        warp: { value: new Vector4(r() - 0.5, r() - 0.5, (r() - 0.5) * 0.6, (r() - 0.5) * 0.6).multiplyScalar(0.18) },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,

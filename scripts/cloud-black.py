@@ -53,7 +53,15 @@ def main():
     Rs = (basis(xx, yy) @ coef).astype(np.float32)
     # nube = cuánto se aclara el rojo sobre el cielo, normalizado
     c = np.clip((R - Rs) / np.maximum(1 - Rs, 0.15), 0, 1)
-    c = np.clip((c - 0.035) / 0.965, 0, 1) ** 1.05  # negro limpio
+    # quitar el grano sin tocar el degradado: en las zonas tenues se elimina solo la parte de
+    # alta frecuencia (ruido del sensor y de la compresión); la transición suave queda intacta
+    low = cv2.GaussianBlur(c, (0, 0), 3)
+    faint = 1 - np.clip((low - 0.03) / 0.12, 0, 1)
+    c = c - (c - low) * faint
+    # pie suave: el halo casi negro (resto del cielo) se apaga gradualmente; por encima de
+    # ~0,06 la nube queda exactamente igual (jirones y degradado intactos)
+    knee = np.clip((c - 0.03) / 0.08, 0, 1)  # el resto de cielo (<0,03) vale cero exacto
+    c = c * knee * knee * (3 - 2 * knee)
 
     H, Wd = c.shape
     solid = (c > 0.18).astype(np.uint8)
@@ -102,13 +110,20 @@ def main():
         depth = depth / max(depth.max(), 1e-6)
         thick = cv2.GaussianBlur(v, (0, 0), max(h2, w2) / 120)
         thick = thick / max(thick.max(), 1e-6)
+        # los mapas solo existen donde hay nube: si se extienden al negro, la compresión WebP
+        # (que mezcla canales) los filtra al brillo y dibuja anillos alrededor de la nube
+        inside = cv2.GaussianBlur((v > 0.004).astype(np.float32), (0, 0), 2)
+        depth *= inside
+        thick *= inside
         rgb = np.dstack([v, depth, thick])
         pad = 6
         rgb = np.pad(rgb, ((pad, pad), (pad, pad), (0, 0)))
-        out = Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), 'RGB')
+        # dithering al cuantizar a 8 bits: sin escalones (líneas concéntricas) en lo tenue
+        dither = rs.random(rgb.shape).astype(np.float32)
+        out = Image.fromarray(np.clip(rgb * 255 + dither, 0, 255).astype(np.uint8), 'RGB')
         out.thumbnail((1600, 1600), Image.LANCZOS)
         name = f'{prefix}-{saved + 1}.webp'
-        out.save(os.path.join(outdir, name), quality=88, method=6)
+        out.save(os.path.join(outdir, name), quality=96, method=6)
         edges = ''.join(t for t, b in zip('LRTB', (x0 <= 2, x1 >= Wd - 2, y0 <= 2, y1 >= H - 2)) if b)
         print(name, out.size, edges or '-')
         saved += 1
