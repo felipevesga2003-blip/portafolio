@@ -25,3 +25,9 @@ pnpm-debug.log*
 
 # originales pesados (no se publican)
 _fuentes/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# skills de terceros (se reinstalan con skills-lock.json)
+.claude/skills/
+.taste-skill/
