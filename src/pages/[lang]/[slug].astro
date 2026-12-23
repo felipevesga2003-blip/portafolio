@@ -1,15 +1,19 @@
 ---
-/* Dirección «El manual de marca» · capítulo de un proyecto */
-import '@fontsource-variable/schibsted-grotesk/wght.css';
-import '@fontsource/fragment-mono/latin-400.css';
-import '../../styles/manual.css';
+/* El cielo que se abre · página de proyecto
+ * Abre con el proyecto (panel de su color + imagen) y al bajar se desarrolla con parallax:
+ * concepto que se ilumina palabra a palabra, construcción del logo, color, carrusel de
+ * mockups fijado (el scroll vertical lo recorre en horizontal), imagen final y siguiente. */
+import '@fontsource-variable/funnel-display/wght.css';
+import '@fontsource-variable/host-grotesk/wght.css';
+import '../../styles/cielo.css';
 import Base from '../../layouts/Base.astro';
 import Picture from '../../components/Picture.astro';
 import LogoMeasure from '../../components/manual/LogoMeasure.astro';
+import { Image, getImage } from 'astro:assets';
 import { ui, contact } from '../../data/i18n';
 import { projects, img, altText, richText, statusLabel, brandSvg, brandPng, type Project } from '../../data/projects';
-import { Image, getImage } from 'astro:assets';
-import { chapterTheme, manualCopy } from '../../manual/chapters';
+import { chapterTheme } from '../../manual/chapters';
+import { cieloCopy } from '../../cielo/copy';
 import { LANGS, href, homeHref, projectHref, otherLang, type Lang } from '../../lib/paths';
 
 export function getStaticPaths() {
@@ -19,19 +23,33 @@ const lang = Astro.params.lang as Lang;
 const { i } = Astro.props as { i: number };
 const p: Project = projects[i];
 const next = projects[(i + 1) % projects.length];
-const prev = projects[(i - 1 + projects.length) % projects.length];
 const t = ui[lang];
-const c = manualCopy[lang];
+const k = cieloCopy[lang];
 const th = chapterTheme[p.slug];
 const nth = chapterTheme[next.slug];
 const og = await getImage({ src: img(p.slug, 'hero'), width: 1200, format: 'jpg', quality: 82 });
 const hasLogo = !!(p.brand && th.logo);
 const original = p.brand?.construction?.kind === 'original' ? p.brand.construction : undefined;
+// el carrusel recorre todas las aplicaciones; la imagen «full» cierra la página
+const mocks = p.rows.flat().filter((key) => key !== 'full');
+const hasFull = p.rows.flat().includes('full');
+// palabras del concepto (para iluminarlas una a una con el scroll), conservando el énfasis
+const words: { w: string; strong: boolean; glue: boolean }[] = [];
+for (const chunk of richText(p.desc[lang]).split(/(<strong>.*?<\/strong>)/)) {
+  if (!chunk) continue;
+  const strong = chunk.startsWith('<strong>');
+  const text = strong ? chunk.replace(/<\/?strong>/g, '') : chunk;
+  // la puntuación pegada a la frase anterior no lleva espacio antes
+  const glueFirst = !strong && !/^\s/.test(text) && words.length > 0;
+  text
+    .split(' ')
+    .filter(Boolean)
+    .forEach((w, i) => words.push({ w, strong, glue: i === 0 && glueFirst }));
+}
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 };
-// texto sobre la muestra: el de mayor contraste WCAG entre tinta y papel
 const lum = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
@@ -46,65 +64,68 @@ const ratio = (a: string, b: string) => {
 };
 const onSwatch = (hex: string) => {
   const pick = (a: string, b: string) => (ratio(hex, a) >= ratio(hex, b) ? a : b);
-  const ink = pick('#141414', '#F3F3F2');
-  // tonos medios donde ninguna tinta del sitio llega a 4,5:1: blanco o negro puros
+  const ink = pick('#10182B', '#F7F6F2');
   return ratio(hex, ink) >= 4.5 ? ink : pick('#000000', '#FFFFFF');
 };
 ---
 
-<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} ogImage={og.src} bodyClass="manual chapter">
-  <header class="cv" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
-    <div class="cv__panel" style={`view-transition-name:plate-${p.slug};view-transition-class:plate`}>
-      <nav class="cv__nav" aria-label={lang === 'es' ? 'Navegación' : 'Navigation'}>
-        <a href={`${homeHref(lang)}#indice`}>{t.name} · {c.index}</a>
-        <a class="mono" href={href(`/${otherLang(lang)}/${p.slug}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
-      </nav>
-      <div class="cv__body" id="main">
-        <h1 style={`view-transition-name:title-${p.slug};view-transition-class:title`}>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
-        {p.sub && <p class="cv__sub">{p.sub[lang]}</p>}
-        <dl class="cv__facts">
-          <div><dt class="mono">{c.type}</dt><dd>{th.kind[lang]} · {statusLabel[p.status][lang]}</dd></div>
-          <div><dt class="mono">{c.services}</dt><dd>{p.services.map((s) => s[lang]).join(', ')}</dd></div>
-        </dl>
-        {p.behance && <a class="cv__be" href={p.behance} target="_blank" rel="noopener">{t.behanceCase}</a>}
-      </div>
-    </div>
-    <figure class="cv__img">
-      <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 100vw, 56vw" eager />
-    </figure>
+<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} ogImage={og.src} bodyClass="cielo chapter">
+  <header class="bar">
+    <a class="bar__back" href={`${homeHref(lang)}#proyectos`}><span aria-hidden="true">←</span> {k.back}</a>
+    <a href={href(`/${otherLang(lang)}/${p.slug}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
   </header>
 
-  <main class="chap" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
-    <section class="sec" aria-labelledby="s-concepto">
-      <h2 class="sec__h" id="s-concepto">{c.concept}</h2>
-      <div class="sec__body">
-        <p class="concept" set:html={richText(p.desc[lang])} />
+  <main id="main" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
+    <!-- Portada: el panel del color de la marca (viene de su tarjeta) y la imagen principal -->
+    <section class="cover" data-cover>
+      <div class="cover__panel" style={`view-transition-name:card-${p.slug}`}>
+        <div class="cover__body" data-drift="-0.18">
+          <h1>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
+          {p.sub && <p class="cover__sub">{p.sub[lang]}</p>}
+          <dl class="cover__facts">
+            <div><dt>{k.type}</dt><dd>{th.kind[lang]} · {statusLabel[p.status][lang]}</dd></div>
+            <div><dt>{k.services}</dt><dd>{p.services.map((s) => s[lang]).join(', ')}</dd></div>
+          </dl>
+          {p.behance && <a class="cover__be" href={p.behance} target="_blank" rel="noopener">{k.behance}</a>}
+        </div>
       </div>
+      <figure class="cover__img">
+        <div class="cover__zoom" data-zoom>
+          <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 100vw, 56vw" eager />
+        </div>
+      </figure>
+    </section>
+
+    <!-- Concepto: se ilumina palabra a palabra -->
+    <section class="sec concept" aria-labelledby="h-concept" data-words>
+      <h2 class="sec__h" id="h-concept">{k.concept}</h2>
+      <p class="concept__text">
+        {words.map(({ w, strong }, n) => { const tail = n < words.length - 1 && !words[n + 1].glue ? ' ' : ''; return strong ? <strong class="w">{w + tail}</strong> : <span class="w">{w + tail}</span>; })}
+      </p>
     </section>
 
     {hasLogo && (
-      <section class="sec" aria-labelledby="s-construccion">
-        <h2 class="sec__h" id="s-construccion">{c.construction}</h2>
-        <div class:list={['sec__body', 'build', { 'build--two': original }]}>
-          <figure class="panel" data-reveal="draw" data-draw>
-            <div class="panel__stage" data-stage>
+      <section class="sec" aria-labelledby="h-build">
+        <h2 class="sec__h" id="h-build">{k.construction}</h2>
+        <div class:list={['build', { 'build--two': original }]}>
+          <figure class="panel" data-draw-on-view>
+            <div class="panel__stage">
               <LogoMeasure class="panel__logo" dir={p.brand!.dir} file={th.logo!.file} recolor={th.logo!.recolor} title={p.title} lang={lang} />
-              <div class="guide" aria-hidden="true"><i class="guide__x"></i><i class="guide__y"></i><span class="guide__read mono"></span></div>
             </div>
-            <figcaption><b>{c.analysis}</b> {c.analysisNote}</figcaption>
+            <figcaption><b>{k.measures}.</b> {k.measuresNote}</figcaption>
           </figure>
           {original && (
-            <figure class="panel panel--original" data-reveal="img">
+            <figure class="panel" data-rise>
               {original.file.endsWith('.png') ? (
-                <div class="panel__stage panel__stage--file">
-                  <Image class="panel__raster" src={brandPng(p.brand!.dir, original.file)} alt={`${c.constructionOriginal} · ${p.title}`} widths={[480, 900, 1400]} sizes="(max-width: 900px) 90vw, 30vw" />
+                <div class="panel__stage panel__stage--black">
+                  <Image class="panel__raster" src={brandPng(p.brand!.dir, original.file)} alt={`${k.original} · ${p.title}`} widths={[480, 900, 1400]} sizes="(max-width: 900px) 90vw, 30vw" />
                 </div>
               ) : (
                 <div class="panel__stage">
-                  <div class="panel__construction" role="img" aria-label={`${c.constructionOriginal} · ${p.title}`} set:html={brandSvg(p.brand!.dir, original.file)} />
+                  <div class="panel__construction" role="img" aria-label={`${k.original} · ${p.title}`} set:html={brandSvg(p.brand!.dir, original.file)} />
                 </div>
               )}
-              <figcaption><b>{c.constructionOriginal}</b> {c.constructionOriginalNote}</figcaption>
+              <figcaption><b>{k.original}.</b> {k.originalNote}</figcaption>
             </figure>
           )}
         </div>
@@ -112,14 +133,14 @@ const onSwatch = (hex: string) => {
     )}
 
     {p.palette.length > 0 && (
-      <section class="sec" aria-labelledby="s-color">
-        <h2 class="sec__h" id="s-color">{c.color}</h2>
-        <ul class="sec__body palette">
-          {p.palette.map((s) => (
-            <li>
-              <button type="button" class="chip" data-hex={s.hex} style={`--c:${s.hex};--on:${onSwatch(s.hex)}`} aria-label={`${c.copyHex} ${s.hex}${s.name ? ` · ${s.name[lang]}` : ''}`}>
-                <span class="chip__name">{s.name ? s.name[lang] : s.hex}</span>
-                <span class="chip__codes mono">
+      <section class="sec" aria-labelledby="h-color">
+        <h2 class="sec__h" id="h-color">{k.color}</h2>
+        <ul class="palette" data-palette>
+          {p.palette.map((s, n) => (
+            <li style={`--d:${n * 70}ms`}>
+              <button type="button" class="swatch" data-hex={s.hex} style={`--c:${s.hex};--on:${onSwatch(s.hex)}`} aria-label={`${k.copyHex} ${s.hex}${s.name ? ` · ${s.name[lang]}` : ''}`}>
+                <span class="swatch__name">{s.name ? s.name[lang] : s.hex}</span>
+                <span class="swatch__codes">
                   {s.name && <span>{s.hex}</span>}
                   <span>RGB {rgb(s.hex)}</span>
                 </span>
@@ -130,41 +151,53 @@ const onSwatch = (hex: string) => {
       </section>
     )}
 
-    <section class="sec sec--wide" aria-labelledby="s-aplicaciones">
-      <h2 class="sec__h" id="s-aplicaciones">{p.slug === 'galeria-3d' ? 'Renders' : c.applications}</h2>
-      <div class="sec__body apps">
-        {p.rows.map((row) => {
-          const total = row.reduce((s, k) => s + img(p.slug, k).width / img(p.slug, k).height, 0);
-          return (
-            <div class="apps__row">
-              {row.map((k) => {
-                const m = img(p.slug, k);
-                const r = m.width / m.height;
-                return (
-                  <figure class="app" style={`flex:${r.toFixed(4)} 1 0`}>
-                    <div class="app__img" data-reveal="img">
-                      <Picture src={m} alt={altText(p, k, lang)} sizes={`(max-width: 900px) 100vw, ${Math.round((r / total) * 92)}vw`} />
+    <!-- Carrusel de mockups: la sección se fija y el scroll la recorre en horizontal -->
+    {mocks.length > 1 && (
+      <section class="reel" aria-labelledby="h-mocks" data-reel style={`--n:${mocks.length}`}>
+        <div class="reel__stick">
+          <div class="reel__head">
+            <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
+            <p class="reel__count" aria-hidden="true"><span data-reel-i>1</span> {k.of} {mocks.length}</p>
+          </div>
+          <ol class="reel__track" data-reel-track>
+            {mocks.map((key) => (
+              <li class="slide">
+                <figure>
+                  <div class="slide__frame">
+                    <div class="slide__img" data-par>
+                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 86vw, 62vw" />
                     </div>
-                    <figcaption>{altText(p, k, lang)}</figcaption>
-                  </figure>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </section>
+                  </div>
+                  <figcaption>{altText(p, key, lang)}</figcaption>
+                </figure>
+              </li>
+            ))}
+          </ol>
+          <div class="reel__bar" aria-hidden="true"><i data-reel-bar></i></div>
+        </div>
+      </section>
+    )}
+
+    {hasFull && (
+      <figure class="full" data-full>
+        <div class="full__zoom" data-zoom>
+          <Picture src={img(p.slug, 'full')} alt={altText(p, 'full', lang)} sizes="100vw" />
+        </div>
+        <figcaption>{altText(p, 'full', lang)}</figcaption>
+      </figure>
+    )}
   </main>
 
-  <nav class="next" aria-label={c.nextChapter} style={`--bg:${nth.bg};--fg:${nth.fg};view-transition-name:plate-${next.slug};view-transition-class:plate`}>
+  <!-- Siguiente proyecto: su franja de color crece mientras bajas -->
+  <nav class="next" aria-label={k.next} data-next style={`--nb:${nth.bg};--nf:${nth.fg}`}>
     <a class="next__link" href={projectHref(lang, next.slug)}>
-      <span class="mono">{c.nextChapter}</span>
-      <span class="next__title" style={`view-transition-name:title-${next.slug};view-transition-class:title`}>{next.title}</span>
+      <span class="next__fill" style={`view-transition-name:card-${next.slug}`} aria-hidden="true"></span>
+      <span class="next__label">{k.next}</span>
+      <span class="next__title">{next.title}</span>
       <span class="next__sub">{next.sub ? next.sub[lang] : next.blurb[lang]}</span>
     </a>
     <div class="next__foot">
-      <a href={projectHref(lang, prev.slug)}>{c.prevChapter}: {prev.title}</a>
-      <a href={`${homeHref(lang)}#indice`}>{c.index}</a>
+      <a href={`${homeHref(lang)}#proyectos`}>{k.back}</a>
       <a href={`mailto:${contact.email}`}>{contact.email}</a>
     </div>
   </nav>
@@ -173,82 +206,99 @@ const onSwatch = (hex: string) => {
 </Base>
 
 <script>
-  import { initGuide, initCopy, initReveal } from '../../scripts/manual-shared';
-  document.querySelectorAll<HTMLElement>('[data-stage]').forEach((s) => initGuide(s));
-  initCopy();
-  initReveal('[data-reveal]');
+  import '../../scripts/cielo/chapter.ts';
 </script>
 
 <style>
-  /* ── Portada del capítulo ── */
-  .cv {
+  .bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: clamp(16px, 2vw, 26px) var(--gutter);
+    color: var(--fg);
+    font-size: 0.9375rem;
+    mix-blend-mode: normal;
+    transition: translate 260ms var(--ease-out), background-color 260ms var(--ease-out);
+  }
+  .bar a {
+    text-decoration: none;
+  }
+  .bar a:hover {
+    text-decoration: underline;
+  }
+  .bar:global(.is-away) {
+    translate: 0 -100%;
+  }
+  .bar:global(.is-solid) {
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 1px 0 rgb(16 24 43 / 0.08);
+  }
+  .bar:focus-within {
+    translate: 0 0;
+  }
+  main {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* ── Portada ── */
+  .cover {
     display: grid;
     grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
     min-height: 100svh;
   }
-  .cv__panel {
+  .cover__panel {
     display: flex;
     flex-direction: column;
-    padding: clamp(18px, 2.2vw, 32px) var(--gutter) clamp(28px, 3.4vw, 48px);
+    justify-content: flex-end;
+    padding: clamp(90px, 12vh, 130px) var(--gutter) clamp(32px, 5vh, 56px);
     background: var(--bg);
     color: var(--fg);
+    overflow: hidden;
   }
-  .cv__nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    font-size: 0.9375rem;
-  }
-  .cv__nav a {
-    text-decoration: none;
-  }
-  .cv__nav a:hover {
-    text-decoration: underline;
-  }
-  .cv__body {
-    margin-top: auto;
-    padding-top: 3rem;
-  }
-  .cv h1 {
+  .cover h1 {
     margin: 0;
-    font-size: clamp(3rem, 6.2vw, 6rem);
-    font-weight: 800;
+    font-family: var(--f-display);
+    font-size: clamp(3rem, 6.4vw, 6rem);
+    font-weight: 760;
     line-height: 0.94;
     letter-spacing: -0.04em;
   }
-  .cv h1 span {
+  .cover h1 span {
     display: block;
   }
-  .cv__sub {
+  .cover__sub {
     margin: 0.8rem 0 0;
     font-size: clamp(1.15rem, 1rem + 0.6vw, 1.6rem);
-    line-height: 1.25;
   }
-  .cv__facts {
+  .cover__facts {
     display: grid;
-    gap: 0.9rem;
-    margin: clamp(1.8rem, 4vh, 3rem) 0 0;
+    gap: 0.8rem;
+    margin: clamp(1.6rem, 4vh, 2.8rem) 0 0;
     padding-top: 1rem;
     border-top: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
   }
-  .cv__facts div {
+  .cover__facts div {
     display: grid;
-    grid-template-columns: 7.5rem 1fr;
+    grid-template-columns: 7rem 1fr;
     gap: 1rem;
-    align-items: baseline;
   }
-  .cv__facts dt {
+  .cover__facts dt {
+    font-size: 0.875rem;
     opacity: 0.85;
   }
-  .cv__facts dd {
+  .cover__facts dd {
     margin: 0;
-    font-size: 1.0625rem;
   }
-  .cv__be {
+  .cover__be {
+    align-self: start;
     display: inline-block;
     margin-top: 1.6rem;
-    padding: 0.7em 1.1em;
+    padding: 0.7em 1.15em;
     border: 1px solid currentColor;
     border-radius: 999px;
     font-weight: 600;
@@ -256,38 +306,70 @@ const onSwatch = (hex: string) => {
     transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
   }
   @media (hover: hover) {
-    .cv__be:hover {
+    .cover__be:hover {
       background: var(--fg);
       color: var(--bg);
     }
   }
-  .cv__img {
-    margin: 0;
+  .cover__img {
     position: relative;
+    margin: 0;
+    overflow: hidden;
     background: var(--bg);
   }
-  .cv__img :global(img) {
+  .cover__zoom,
+  .full__zoom {
     position: absolute;
     inset: 0;
+    will-change: transform;
+  }
+  .cover__zoom :global(img),
+  .full__zoom :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  /* ── Secciones del capítulo: etiqueta en 4 columnas, contenido en 8 ── */
-  .chap {
-    padding: 0 var(--gutter);
+  /* ── Secciones ── */
+  .sec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    padding: clamp(4rem, 10vw, 8rem) var(--gutter);
   }
-  .concept {
+  .sec + .sec {
+    border-top: 1px solid rgb(16 24 43 / 0.1);
+  }
+  .sec__h {
     margin: 0;
-    max-width: 34em;
-    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.85rem);
-    line-height: 1.32;
-    letter-spacing: -0.01em;
+    font-family: var(--f-display);
+    font-size: clamp(1.6rem, 2.2vw, 2.2rem);
+    font-weight: 720;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
   }
-  .concept :global(strong) {
-    font-weight: 750;
-    background: linear-gradient(transparent 62%, color-mix(in srgb, var(--bg) 55%, transparent) 62%);
+  .concept__text {
+    margin: 0;
+    max-width: 30em;
+    font-family: var(--f-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.6rem);
+    font-weight: 560;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+  }
+  .concept__text .w {
+    opacity: var(--o, 1);
+    transition: opacity 180ms linear;
+  }
+  .concept__text strong {
+    font-weight: 760;
+    color: color-mix(in srgb, var(--bg) 55%, var(--ink));
+  }
+  :global(.js) .concept__text .w {
+    --o: 0.16;
+  }
+  :global(.js) .concept__text .w:global(.is-on) {
+    --o: 1;
   }
 
   /* Construcción */
@@ -309,15 +391,17 @@ const onSwatch = (hex: string) => {
     container-type: size;
     background: var(--bg);
     color: var(--fg);
-    border-radius: 4px;
+    border-radius: 6px;
     overflow: hidden;
-    cursor: crosshair;
   }
   .build:not(.build--two) .panel__stage {
     aspect-ratio: 16 / 9;
   }
+  .panel__stage--black {
+    background: #000;
+  }
   .panel__stage :global(.panel__logo) {
-    --logo-w: min(64cqw, calc(56cqh / var(--r)));
+    --logo-w: min(62cqw, calc(54cqh / var(--r)));
   }
   .panel__construction {
     width: min(78cqw, 82cqh);
@@ -328,12 +412,6 @@ const onSwatch = (hex: string) => {
   .panel__construction :global(svg) {
     width: 100%;
     height: 100%;
-  }
-  .panel--original .panel__stage {
-    cursor: default;
-  }
-  .panel__stage--file {
-    background: #000;
   }
   .panel__stage :global(.panel__raster) {
     height: 86cqh;
@@ -347,10 +425,9 @@ const onSwatch = (hex: string) => {
   }
   .panel figcaption b {
     color: var(--ink);
-    font-weight: 650;
   }
 
-  /* Color */
+  /* Color: muestras que crecen en cascada */
   .palette {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -359,7 +436,7 @@ const onSwatch = (hex: string) => {
     padding: 0;
     list-style: none;
   }
-  .chip {
+  .swatch {
     all: unset;
     box-sizing: border-box;
     cursor: copy;
@@ -369,98 +446,193 @@ const onSwatch = (hex: string) => {
     width: 100%;
     aspect-ratio: 4 / 5;
     padding: 14px;
-    border-radius: 4px;
+    border-radius: 6px;
     background: var(--c);
     color: var(--on);
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+    transform-origin: 50% 100%;
     transition: translate 160ms var(--ease-out);
   }
-  .chip:focus-visible {
+  :global(.js) .palette li {
+    clip-path: inset(100% 0 0 0 round 6px);
+    transition: clip-path 700ms var(--ease-out) var(--d);
+  }
+  :global(.js) .palette:global(.is-in) li {
+    clip-path: inset(0 0 0 0 round 6px);
+  }
+  .swatch:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
   @media (hover: hover) {
-    .chip:hover {
+    .swatch:hover {
       translate: 0 -4px;
     }
   }
-  .chip__name {
+  .swatch__name {
     font-weight: 700;
     font-size: 1.0625rem;
   }
-  .chip__codes {
+  .swatch__codes {
     display: grid;
     gap: 2px;
-  }
-
-  /* Aplicaciones */
-  .apps {
-    display: grid;
-    gap: clamp(14px, 2vw, 28px);
-  }
-  .apps__row {
-    display: flex;
-    gap: clamp(14px, 2vw, 28px);
-  }
-  .app {
-    margin: 0;
-    min-width: 0;
-  }
-  .app:nth-child(2) .app__img {
-    --d: 90ms;
-  }
-  .app:nth-child(3) .app__img {
-    --d: 180ms;
-  }
-  .app__img {
-    overflow: hidden;
-    border-radius: 3px;
-    background: var(--paper-2);
-  }
-  .app__img :global(img) {
-    width: 100%;
-    height: auto;
-  }
-  .app figcaption {
-    margin-top: 0.55rem;
     font-size: 0.8125rem;
-    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
   }
 
-  /* ── Siguiente capítulo ── */
+  /* ── Carrusel de mockups fijado ── */
+  .reel {
+    position: relative;
+    height: calc(100svh + (var(--n) - 1) * 70svh);
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .reel__stick {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(80px, 10vh, 110px) 0 clamp(24px, 4vh, 40px);
+  }
+  .reel__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 var(--gutter);
+  }
+  .reel__count {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    color: #c4c9d6;
+  }
+  .reel__track {
+    display: flex;
+    align-items: center;
+    gap: clamp(20px, 3vw, 48px);
+    margin: 0;
+    padding: 0 calc(50vw - min(31vw, 620px));
+    list-style: none;
+    will-change: transform;
+  }
+  .slide {
+    flex: none;
+    width: min(62vw, 1240px);
+    transform: scale(var(--s, 0.86));
+    opacity: var(--a, 0.55);
+    transition: none;
+  }
+  .slide figure {
+    margin: 0;
+  }
+  .slide__frame {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #1f2638;
+  }
+  .slide__img {
+    width: 118%;
+    height: 100%;
+    margin-left: -9%;
+    will-change: transform;
+  }
+  .slide__img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .slide figcaption {
+    margin-top: 0.8rem;
+    font-size: 0.9375rem;
+    color: #c4c9d6;
+  }
+  .reel__bar {
+    margin: 0 var(--gutter);
+    height: 2px;
+    background: rgb(247 246 242 / 0.18);
+  }
+  .reel__bar i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--paper);
+    transform-origin: 0 50%;
+    transform: scaleX(var(--prog, 0));
+  }
+
+  /* Imagen final a pantalla completa */
+  .full {
+    position: relative;
+    margin: 0;
+    height: 110svh;
+    overflow: hidden;
+    background: var(--ink);
+  }
+  .full figcaption {
+    position: absolute;
+    left: var(--gutter);
+    bottom: 1.2rem;
+    padding: 0.35em 0.7em;
+    background: rgb(16 24 43 / 0.7);
+    color: var(--paper);
+    font-size: 0.875rem;
+  }
+
+  /* ── Siguiente proyecto ── */
   .next {
-    background: var(--bg);
-    color: var(--fg);
+    position: relative;
+    background: var(--paper);
+    color: var(--ink);
   }
   .next__link {
+    position: relative;
     display: grid;
     gap: 0.6rem;
-    padding: clamp(4rem, 10vw, 9rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
+    min-height: 80svh;
+    align-content: end;
+    padding: clamp(4rem, 10vw, 8rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
+    color: var(--nf);
     text-decoration: none;
+    isolation: isolate;
+  }
+  .next__fill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--nb);
+    transform-origin: 50% 100%;
+    transform: scaleY(var(--grow, 1));
+  }
+  .next__label {
+    font-size: 0.9375rem;
   }
   .next__title {
-    font-size: clamp(3rem, 8vw, 7.5rem);
-    font-weight: 800;
+    font-family: var(--f-display);
+    font-size: clamp(3rem, 9vw, 8rem);
+    font-weight: 760;
     line-height: 0.92;
     letter-spacing: -0.04em;
-    transition: translate 240ms var(--ease-out);
+    transition: translate 260ms var(--ease-out);
   }
   .next__sub {
-    max-width: 44ch;
-    font-size: 1.0625rem;
+    max-width: 46ch;
   }
   @media (hover: hover) {
     .next__link:hover .next__title {
-      translate: 0.12em 0;
+      translate: 0.1em 0;
     }
   }
   .next__foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.8rem 2rem;
+    gap: 0.6rem 2rem;
     padding: 1.2rem var(--gutter) 1.6rem;
-    border-top: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+    background: var(--nb);
+    color: var(--nf);
+    border-top: 1px solid color-mix(in srgb, var(--nf) 22%, transparent);
     font-size: 0.9375rem;
   }
   .next__foot a {
@@ -470,27 +642,67 @@ const onSwatch = (hex: string) => {
     text-decoration: underline;
   }
 
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 60;
+    translate: -50% 16px;
+    opacity: 0;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.875rem;
+    pointer-events: none;
+    transition: translate 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+  .toast:global(.is-on) {
+    translate: -50% 0;
+    opacity: 1;
+  }
+
+  /* ── Móvil: carrusel con el dedo (sin fijar) ── */
   @media (max-width: 900px) {
-    .cv {
+    .cover {
       grid-template-columns: 1fr;
     }
-    .cv__img {
+    .cover__img {
       aspect-ratio: 4 / 5;
     }
+    .sec,
     .build--two {
       grid-template-columns: 1fr;
     }
-    .apps__row {
-      flex-direction: column;
-    }
     .palette {
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
     }
-    .chip {
+    .swatch {
       aspect-ratio: 4 / 3;
     }
-    .apps__row > :global(*) {
-      flex: none !important;
+    .reel {
+      height: auto;
+    }
+    .reel__stick {
+      position: relative;
+      height: auto;
+      gap: 1.2rem;
+    }
+    .reel__track {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 0 var(--gutter);
+      scrollbar-width: none;
+    }
+    .slide {
+      width: 84vw;
+      scroll-snap-align: center;
+      transform: none;
+      opacity: 1;
+    }
+    .slide__img {
+      width: 100%;
+      margin: 0;
     }
   }
 </style>

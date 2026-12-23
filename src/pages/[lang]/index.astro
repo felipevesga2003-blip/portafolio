@@ -65,7 +65,7 @@ const k = cieloCopy[lang];
             const th = chapterTheme[p.slug];
             return (
               <li class="card" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
-                <a href={projectHref(lang, p.slug)}>
+                <a href={projectHref(lang, p.slug)} style={`view-transition-name:card-${p.slug}`}>
                   <span class="card__img">
                     <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 78vw, 30vw" />
                   </span>
