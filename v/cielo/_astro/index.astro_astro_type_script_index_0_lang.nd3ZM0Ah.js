@@ -4251,10 +4251,13 @@ void main() {
     float depth = texture2D(map, uv).g;
     uv += uParallax * (depth - 0.5);
     vec3 m = texture2D(map, uv).rgb;
-    // punto negro: el ruido de la foto y de la compresión no debe sumarse al cielo (grano,
-    // líneas rectas en el borde de la imagen); un poco más de contraste para leer la forma
-    float v = clamp((m.r - 0.075) / 0.925, 0.0, 1.0);
-    v = pow(v, 1.18);
+    // el borde de la imagen se desvanece (nunca una línea recta)
+    // sin cortar el degradado: un nivel de negro mínimo y una compuerta con la nube desenfocada
+    // (mipmap). Junto a la nube el borde conserva todo su desvanecimiento; en cielo vacío el
+    // ruido suelto de la foto y de la compresión se apaga.
+    float v = clamp((m.r - 0.012) / 0.988, 0.0, 1.0);
+    float near = texture(map, uv, 4.5).r;
+    v *= smoothstep(0.018, 0.075, near);
     vec2 e2 = min(vUv, 1.0 - vUv);
     v *= smoothstep(0.0, 0.06, min(e2.x, e2.y));
     if (v < 0.002) discard;
