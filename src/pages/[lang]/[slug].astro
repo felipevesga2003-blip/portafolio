@@ -583,6 +583,17 @@ const onSwatch = (hex: string) => {
     display: flex;
     gap: 12px;
     overflow-x: auto;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+  }
+  .curve:global(.is-fallback) .curve__src li {
+    flex: 0 0 auto;
+  }
+  .curve:global(.is-fallback) .curve__src :global(img) {
+    display: block;
+    width: auto;
+    height: min(60svh, 40vw);
+    border-radius: 10px;
   }
   .curve:global(.is-fallback) .curve__canvas {
     display: none;

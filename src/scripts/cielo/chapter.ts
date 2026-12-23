@@ -112,4 +112,15 @@ document.querySelectorAll<HTMLButtonElement>('[data-hex]').forEach((b) =>
 
 // galería curva de aplicaciones (manual)
 const curve = document.querySelector<HTMLElement>('[data-curve]');
-if (curve) initCurveGallery(curve);
+if (curve) {
+  // el contexto WebGL se crea sólo cuando la galería se acerca a la pantalla
+  const near = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      initCurveGallery(curve);
+    },
+    { rootMargin: '100% 0px' },
+  );
+  near.observe(curve);
+}

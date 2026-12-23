@@ -93,6 +93,8 @@ export function initCurveGallery(root: HTMLElement) {
   const css = getComputedStyle(root);
   const bg = new Color(css.getPropertyValue('--paper').trim() || '#f7f6f2');
 
+  let need = true;
+
   // capas: cada imagen recortada (cover) a la misma proporción 3:2
   const TW = small ? 768 : 1152;
   const TH = Math.round(TW / 1.5);
@@ -145,13 +147,17 @@ export function initCurveGallery(root: HTMLElement) {
   });
   scene.add(new Mesh(new PlaneGeometry(2, 2), mat));
 
-  let need = true;
   let offset = 0;
   let target = 0;
   let vel = 0;
   let dragging = false;
   let shown = -1;
   let stretch = 0;
+  let visible = false;
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    need = true;
+  }).observe(canvas);
   let baseBend = 0.55;
   const slidePx = () => mat.uniforms.uRes.value.y * (mat.uniforms.uH0.value * 2 * 1.5 + mat.uniforms.uGap.value) / renderer.getPixelRatio();
 
@@ -190,7 +196,7 @@ export function initCurveGallery(root: HTMLElement) {
       mat.uniforms.uBend.value = bend;
       need = true;
     }
-    if (need) {
+    if (need && visible) {
       renderer.render(scene, cam);
       need = false;
     }
@@ -244,6 +250,18 @@ export function initCurveGallery(root: HTMLElement) {
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
+
+  // si el navegador retira el contexto gráfico (demasiados lienzos abiertos), se muestran
+  // las imágenes planas; al recuperarlo, three vuelve a subir la textura y se redibuja
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    root.classList.add('is-fallback');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    root.classList.remove('is-fallback');
+    tex.needsUpdate = true;
+    need = true;
+  });
 
   new ResizeObserver(resize).observe(canvas);
   resize();
