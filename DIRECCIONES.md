@@ -49,5 +49,5 @@ algo que reaccione al mouse, nada parecido a Apple ni al estilo CRT anterior.
 | Orden | Dirección | Estado |
 |---|---|---|
 | 1 | C · El manual de marca | **terminada** (fases 0–7, rama `dir-manual`, vista previa /portafolio/v/manual/, sistema en `DESIGN.md`) · pendiente de Felipe: confirmar los 6 logotipos, la línea de Reliê y el H1 |
-| 2 | B · El sistema de señalética | pendiente |
-| 3 | A · El cielo que se abre | pendiente (I+D del motor de nubes en paralelo cuando toque) |
+| 3 | B · El sistema de señalética | pendiente |
+| 2 | A · El cielo que se abre | **en curso** (rama `dir-cielo`, vista previa /portafolio/v/cielo/): portada prototipo lista (descenso entre nubes fotográficas reales + cielo plano); faltan capítulos, interfaces/3D, logotipos y QA |
