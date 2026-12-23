@@ -151,26 +151,28 @@ const onSwatch = (hex: string) => {
       </section>
     )}
 
-    <!-- Aplicaciones: galería manual, una imagen grande a la vez; la siguiente se descubre
-         desde abajo como una lámina y la anterior retrocede -->
+    <!-- Aplicaciones: franja curva (como desde dentro de un cilindro), manual -->
     {mocks.length > 1 && (
-      <section class="stack" aria-labelledby="h-mocks" data-stack>
-        <div class="stack__head">
+      <section class="curve" aria-labelledby="h-mocks" data-curve>
+        <div class="curve__head">
           <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
-          <div class="stack__nav">
-            <p class="stack__count" aria-live="polite"><span data-stack-i>1</span> / {mocks.length}</p>
-            <button type="button" class="stack__btn" data-stack-prev aria-label={k.prevImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
-            <button type="button" class="stack__btn" data-stack-next aria-label={k.nextImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+          <div class="curve__nav">
+            <button type="button" class="curve__btn" data-curve-prev aria-label={k.prevImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+            <button type="button" class="curve__btn" data-curve-next aria-label={k.nextImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
           </div>
         </div>
-        <div class="stack__stage" tabindex="0" data-stack-stage aria-label={k.mockups}>
-          {mocks.map((key, n) => (
-            <figure class:list={['stack__item', n === 0 ? 'is-current' : 'is-next']} style={`z-index:${n + 1}`} aria-hidden={n === 0 ? undefined : 'true'}>
-              <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 92vw, 70vw" />
-            </figure>
-          ))}
+        <div class="curve__frame">
+          <canvas class="curve__canvas" data-curve-canvas aria-label={`${k.mockups} · ${p.title}`} role="img"></canvas>
         </div>
-        <p class="stack__cap" data-stack-cap>{altText(p, mocks[0], lang)}</p>
+        <div class="curve__foot">
+          <p class="curve__count" aria-live="polite"><span data-curve-i>01</span> / {String(mocks.length).padStart(2, '0')}</p>
+          <p class="curve__cap" data-curve-cap>{altText(p, mocks[0], lang)}</p>
+        </div>
+        <ul class="curve__src" data-curve-src>
+          {mocks.map((key) => (
+            <li><Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="1152px" /></li>
+          ))}
+        </ul>
       </section>
     )}
 
@@ -479,30 +481,23 @@ const onSwatch = (hex: string) => {
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── Aplicaciones: galería manual ── */
-  .stack {
+  /* ── Aplicaciones: franja curva ── */
+  .curve {
     display: grid;
-    gap: clamp(16px, 2.6vh, 30px);
+    gap: clamp(16px, 2.4vh, 28px);
     padding: clamp(4rem, 9vw, 7rem) var(--gutter);
     border-top: 1px solid rgb(16 24 43 / 0.1);
   }
-  .stack__head {
+  .curve__head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
   }
-  .stack__nav {
+  .curve__nav {
     display: flex;
-    align-items: center;
     gap: 8px;
   }
-  .stack__count {
-    margin: 0 10px 0 0;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
-  }
-  .stack__btn {
+  .curve__btn {
     display: grid;
     place-items: center;
     width: 44px;
@@ -513,9 +508,9 @@ const onSwatch = (hex: string) => {
     background: transparent;
     color: var(--ink);
     cursor: pointer;
-    transition: border-color 160ms var(--ease-out), scale 120ms var(--ease-out), opacity 160ms var(--ease-out);
+    transition: border-color 160ms var(--ease-out), scale 120ms var(--ease-out);
   }
-  .stack__btn svg {
+  .curve__btn svg {
     width: 16px;
     height: 16px;
     fill: none;
@@ -523,73 +518,74 @@ const onSwatch = (hex: string) => {
     stroke-width: 1.6;
   }
   @media (hover: hover) {
-    .stack__btn:hover:not(:disabled) {
+    .curve__btn:hover {
       border-color: var(--ink);
     }
   }
-  .stack__btn:active:not(:disabled) {
+  .curve__btn:active {
     scale: 0.94;
   }
-  .stack__btn:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
-  .stack__stage {
+  .curve__frame {
     position: relative;
-    justify-self: center;
-    width: min(100%, 1180px, calc((100svh - 230px) * 1.6));
-    aspect-ratio: 16 / 10;
-    touch-action: pan-y;
-    cursor: grab;
+    margin: 0 calc(var(--gutter) * -1);
   }
-  .stack__stage:focus-visible {
-    outline: 2px solid var(--ink);
-    outline-offset: 6px;
-    border-radius: 16px;
-  }
-  .stack__item {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    border-radius: 14px;
-    overflow: hidden;
-    background: #e9e8e3;
-    transform-origin: 50% 0;
-    transition: clip-path 720ms var(--ease-out), transform 720ms var(--ease-out), filter 720ms var(--ease-out), opacity 400ms var(--ease-out);
-  }
-  .stack__item :global(img) {
+  .curve__canvas {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
-    user-select: none;
+    height: min(78svh, 58vw);
+    cursor: grab;
+    touch-action: pan-y;
   }
-  .stack__item:global(.is-current) {
-    clip-path: inset(0 0 0 0 round 14px);
+  .curve:global(.is-dragging) .curve__canvas {
+    cursor: grabbing;
   }
-  .stack__item:global(.is-next) {
-    clip-path: inset(100% 0 0 0 round 14px);
-    transform: translate3d(0, 8%, 0);
+  .curve__canvas:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -4px;
   }
-  .stack__item:global(.is-past) {
-    clip-path: inset(0 0 0 0 round 14px);
-    transform: scale(0.93);
-    filter: brightness(0.62);
+  .curve__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    margin-top: calc(clamp(16px, 2.4vh, 28px) * -0.5);
   }
-  .stack__item:global(.is-gone) {
-    clip-path: inset(0 0 0 0 round 14px);
-    transform: scale(0.88);
-    filter: brightness(0.4);
-    opacity: 0;
-  }
-  .stack__cap {
-    justify-self: center;
+  .curve__count,
+  .curve__cap {
     margin: 0;
-    max-width: 60ch;
-    min-height: 1.5em;
-    text-align: center;
+    font-size: 0.8125rem;
     color: var(--ink-2);
-    font-size: 0.9375rem;
+  }
+  .curve__count {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+  .curve__cap {
+    max-width: 46ch;
+    text-align: right;
+  }
+  /* las fuentes de la textura: accesibles, pero no visibles */
+  .curve__src {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .curve:global(.is-fallback) .curve__src {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .curve:global(.is-fallback) .curve__canvas {
+    display: none;
   }
 
   /* Imagen final a pantalla completa */
@@ -710,9 +706,15 @@ const onSwatch = (hex: string) => {
     .swatch {
       aspect-ratio: 4 / 3;
     }
-    .stack__stage {
-      width: 100%;
-      aspect-ratio: 4 / 5;
+    .curve__canvas {
+      height: 96vw;
+    }
+    .curve__foot {
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .curve__cap {
+      text-align: left;
     }
   }
 </style>

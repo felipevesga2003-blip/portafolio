@@ -2,6 +2,7 @@
  * Un solo bucle (Lenis + rAF) mueve todo lo ligado al scroll; nada aparece ni desaparece de
  * golpe: cada efecto es función continua de la posición. */
 import Lenis from 'lenis';
+import { initCurveGallery } from './curve-gallery';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wide = matchMedia('(min-width: 901px)');
@@ -109,59 +110,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-hex]').forEach((b) =>
   }),
 );
 
-// galería manual de aplicaciones: flechas, arrastre/deslizar y teclado
-const stack = document.querySelector<HTMLElement>('[data-stack]');
-if (stack) {
-  const layers = [...stack.querySelectorAll<HTMLElement>('.stack__item')];
-  const caps = layers.map((f) => f.querySelector('img')?.alt ?? '');
-  const prevB = stack.querySelector<HTMLButtonElement>('[data-stack-prev]')!;
-  const nextB = stack.querySelector<HTMLButtonElement>('[data-stack-next]')!;
-  const iEl = stack.querySelector<HTMLElement>('[data-stack-i]')!;
-  const capEl = stack.querySelector<HTMLElement>('[data-stack-cap]')!;
-  const stage = stack.querySelector<HTMLElement>('[data-stack-stage]')!;
-  let idx = 0;
-  const go = (n: number) => {
-    idx = Math.max(0, Math.min(layers.length - 1, n));
-    layers.forEach((el, i) => {
-      el.classList.toggle('is-current', i === idx);
-      el.classList.toggle('is-next', i > idx);
-      el.classList.toggle('is-past', i === idx - 1);
-      el.classList.toggle('is-gone', i < idx - 1);
-      if (i === idx) el.removeAttribute('aria-hidden');
-      else el.setAttribute('aria-hidden', 'true');
-    });
-    iEl.textContent = String(idx + 1);
-    capEl.textContent = caps[idx];
-    prevB.disabled = idx === 0;
-    nextB.disabled = idx === layers.length - 1;
-  };
-  prevB.addEventListener('click', () => go(idx - 1));
-  nextB.addEventListener('click', () => go(idx + 1));
-  stage.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      go(idx + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      go(idx - 1);
-    }
-  });
-  // deslizar (táctil) o arrastrar (ratón): un gesto claro hacia un lado
-  let x0 = 0;
-  let y0 = 0;
-  let down = false;
-  stage.addEventListener('pointerdown', (e) => {
-    down = true;
-    x0 = e.clientX;
-    y0 = e.clientY;
-  });
-  addEventListener('pointerup', (e) => {
-    if (!down) return;
-    down = false;
-    const dx = e.clientX - x0;
-    const dy = e.clientY - y0;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
-  });
-  stage.addEventListener('dragstart', (e) => e.preventDefault());
-  go(0);
-}
+// galería curva de aplicaciones (manual)
+const curve = document.querySelector<HTMLElement>('[data-curve]');
+if (curve) initCurveGallery(curve);
