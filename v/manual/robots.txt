@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://felipevesga2003-blip.github.io/portafolio/sitemap-index.xml
