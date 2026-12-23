@@ -5,7 +5,7 @@ set -euo pipefail
 NAME="${1:?Uso: deploy-preview.sh <nombre>}"
 cd "$(dirname "$0")/.."
 OUT="dist-preview-$NAME"
-BASE="/portafolio/v/$NAME" npx astro build --outDir "$OUT"
+BASE="portafolio/v/$NAME" npx astro build --outDir "$OUT"
 TOKEN=$(gh auth token --user felipevesga2003-blip)
 REMOTE="https://x-access-token:${TOKEN}@github.com/felipevesga2003-blip/portafolio.git"
 TMP=$(mktemp -d)
