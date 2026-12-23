@@ -62,22 +62,26 @@ function rng(seed: number) {
   };
 }
 
-/** Reparte un titular en n líneas de largo parecido. */
+/** Reparte un titular en n líneas minimizando la línea más larga (como text-wrap: balance). */
 function balance(text: string, n: number): string[] {
   const words = text.split(' ');
-  if (n <= 1 || words.length <= n) return n <= 1 ? [text] : words;
-  const target = text.length / n;
-  const lines: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    const next = cur ? `${cur} ${w}` : w;
-    if (cur && next.length > target * 1.08 && lines.length < n - 1) {
-      lines.push(cur);
-      cur = w;
-    } else cur = next;
-  }
-  lines.push(cur);
-  return lines;
+  if (n <= 1 || words.length <= 1) return [text];
+  let best: string[] = [text];
+  let score = Infinity;
+  const walk = (start: number, left: number, acc: string[]) => {
+    if (left === 1) {
+      const lines = [...acc, words.slice(start).join(' ')];
+      const max = Math.max(...lines.map((l) => l.length));
+      if (max < score) {
+        score = max;
+        best = lines;
+      }
+      return;
+    }
+    for (let i = start + 1; i <= words.length - left + 1; i++) walk(i, left - 1, [...acc, words.slice(start, i).join(' ')]);
+  };
+  walk(0, Math.min(n, words.length), []);
+  return best;
 }
 
 /** Tipografía plana como textura (para que las nubes puedan pasar por delante). */
