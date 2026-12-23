@@ -181,6 +181,44 @@ a {
   white-space: nowrap;
 }
 
+/* Secciones de libro (portada y capítulos): etiqueta en 4 columnas, contenido en 8 */
+.sec {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding: clamp(3.5rem, 8vw, 7rem) 0;
+  border-top: 1px solid var(--rule);
+}
+.sec:first-child {
+  border-top: 0;
+}
+.sec--wide {
+  grid-template-columns: 1fr;
+}
+.sec__h {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.8vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.sec__lede {
+  margin: 0.9rem 0 0;
+  max-width: 40ch;
+  color: var(--ink-2);
+}
+.sec__link {
+  display: inline-block;
+  margin-top: 1rem;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 900px) {
+  .sec {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Aviso al copiar un código */
 .toast {
   position: fixed;

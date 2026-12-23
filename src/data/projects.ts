@@ -331,8 +331,15 @@ export const behanceExtra = [{ title: 'Logofolio', url: 'https://www.behance.net
  *  Los estilos internos (.cls-1…) se pasan a atributos para que no choquen entre SVG. */
 const brandSvgs = import.meta.glob<string>('/src/assets/brands/*/*.svg', { eager: true, query: '?raw', import: 'default' });
 export function brandSvg(dir: string, file: string): string {
-  let s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
+  const s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
   if (!s) throw new Error(`Falta el SVG de marca ${dir}/${file}`);
+  return cleanSvg(s);
+}
+
+/** Limpia un SVG para insertarlo en línea junto a otros: estilos internos a atributos,
+ *  sin ids ni tamaño fijo. */
+export function cleanSvg(raw: string): string {
+  let s = raw;
   // reglas tipo «.cls-1, .cls-2 { fill: none; }»: cada clase del grupo recibe la declaración
   const rules: Record<string, string> = {};
   const css = s.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? '';

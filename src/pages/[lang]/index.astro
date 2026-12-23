@@ -5,9 +5,13 @@ import '@fontsource/fragment-mono/latin-400.css';
 import '../../styles/manual.css';
 import Base from '../../layouts/Base.astro';
 import Plate from '../../components/manual/Plate.astro';
-import { ui, contact } from '../../data/i18n';
-import { projects } from '../../data/projects';
+import Picture from '../../components/Picture.astro';
+import { Image } from 'astro:assets';
+import { ui, contact, software } from '../../data/i18n';
+import { projects, img, altText, behanceExtra, cleanSvg, type Project } from '../../data/projects';
+import { logos } from '../../data/logofolio';
 import { chapterTheme, manualCopy } from '../../manual/chapters';
+import { principles, applications, homeCopy } from '../../manual/home';
 import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
 
 export function getStaticPaths() {
@@ -16,6 +20,11 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = ui[lang];
 const c = manualCopy[lang];
+const h = homeCopy[lang];
+const bySlug: Record<string, Project> = Object.fromEntries(projects.map((p) => [p.slug, p]));
+const g3d = bySlug['galeria-3d'];
+const icons = import.meta.glob<string>('/src/assets/icons/*.svg', { eager: true, query: '?raw', import: 'default' });
+const icon = (key: string) => cleanSvg(icons[`/src/assets/icons/${key}.svg`] ?? '');
 const statusShort: Record<string, Record<Lang, string>> = {
   client: { es: 'Cliente real', en: 'Real client' },
   academic: { es: 'Académico', en: 'Academic' },
@@ -70,26 +79,207 @@ const statusShort: Record<string, Record<Lang, string>> = {
     </nav>
   </div>
 
-  <section class="colophon" id="sobre" aria-labelledby="sobre-h">
-    <div class="colophon__grid">
-      <h2 id="sobre-h">{t.approachTitle}</h2>
-      <div class="colophon__text">
-        <p class="colophon__lead">{t.statement}</p>
-        {t.approach.map((para) => <p>{para}</p>)}
-        <p class="colophon__bio">{t.bio}</p>
+  <main class="book">
+    <!-- Principios: el método, como reglas de uso del manual -->
+    <section class="sec" aria-labelledby="como-h">
+      <h2 class="sec__h" id="como-h">{h.principlesTitle}</h2>
+      <ul class="rules">
+        {principles.map((r) => (
+          <li class="rule" data-reveal="draw" data-draw>
+            <svg class="rule__glyph" viewBox="0 0 64 64" aria-hidden="true">
+              {r.key === 'concept' && (
+                <>
+                  <circle class="m" cx="32" cy="32" r="24" pathLength="1" />
+                  <path class="m" d="M32 2v60M2 32h60" pathLength="1" />
+                  <circle cx="32" cy="32" r="3.2" fill="currentColor" />
+                </>
+              )}
+              {r.key === 'system' && (
+                <>
+                  <rect class="m" x="6" y="6" width="22" height="22" pathLength="1" />
+                  <rect class="m" x="36" y="6" width="22" height="22" pathLength="1" />
+                  <rect class="m" x="6" y="36" width="22" height="22" pathLength="1" />
+                  <rect x="36" y="36" width="22" height="22" fill="currentColor" />
+                </>
+              )}
+              {r.key === 'layers' && (
+                <>
+                  <rect class="m" x="18" y="6" width="40" height="40" pathLength="1" />
+                  <rect x="6" y="18" width="40" height="40" fill="var(--paper)" />
+                  <rect class="m" x="6" y="18" width="40" height="40" pathLength="1" />
+                </>
+              )}
+              {r.key === 'grid' && (
+                <>
+                  <path class="m" d="M6 2v60M19 2v60M32 2v60M45 2v60M58 2v60" pathLength="1" />
+                  <rect x="19" y="20" width="26" height="24" fill="currentColor" />
+                </>
+              )}
+            </svg>
+            <h3>{r.title[lang]}</h3>
+            <p>{r.text[lang]}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Aplicaciones: todas las marcas en uso, en una tira que se arrastra -->
+    <section class="sec sec--wide apps" aria-labelledby="apps-h">
+      <div class="apps__head">
+        <h2 class="sec__h" id="apps-h">{h.appsTitle}</h2>
+        <p class="sec__lede">{h.appsLede}</p>
+        <div class="apps__ctrl">
+          <button type="button" data-step="-1" aria-label={h.prev}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+          <button type="button" data-step="1" aria-label={h.next}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+        </div>
       </div>
-    </div>
-    <div class="colophon__grid" id="contacto">
-      <h2>{t.contactTitle}</h2>
-      <div class="contact">
-        <p class="contact__lead">{t.contactLead}</p>
-        <ul class="contact__list">
-          <li><button type="button" class="contact__mail" data-copy={contact.email} data-copied={t.copied}>{contact.email}</button></li>
-          <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
-          <li><a href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a></li>
-        </ul>
+      <ul class="apps__track" data-drag tabindex="0" aria-label={h.appsTitle}>
+        {applications.map(([slug, k]) => {
+          const p = bySlug[slug];
+          const m = img(slug, k);
+          return (
+            <li class="apps__item" style={`--r:${(m.width / m.height).toFixed(4)}`}>
+              <a href={projectHref(lang, slug)} draggable="false">
+                <span class="apps__img">
+                  <Picture src={m} alt={altText(p, k, lang)} sizes="(max-width: 900px) 80vw, 42vw" />
+                </span>
+                <span class="apps__cap">
+                  <i style={`--chip:${chapterTheme[slug].bg}`} aria-hidden="true"></i>
+                  {p.title}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+
+    <!-- Interfaces -->
+    <section class="sec" aria-labelledby="ui-h">
+      <div>
+        <h2 class="sec__h" id="ui-h">{h.uiTitle}</h2>
+        <p class="sec__lede">{h.uiLede}</p>
       </div>
+      <ul class="ui">
+        {['phi-project', 'nowaste-ux-ui'].map((slug) => {
+          const p = bySlug[slug];
+          const th = chapterTheme[slug];
+          return (
+            <li>
+              <a class="ui__card" href={projectHref(lang, slug)} style={`--bg:${th.bg};--fg:${th.fg}`}>
+                <span class="ui__img" data-reveal="img">
+                  <Picture src={img(slug, 'full')} alt={altText(p, 'full', lang)} sizes="(max-width: 900px) 100vw, 34vw" />
+                </span>
+                <span class="ui__foot">
+                  <span class="ui__title">{p.title}</span>
+                  <span class="ui__meta mono">{th.kind[lang]} · {statusShort[p.status][lang]}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  </main>
+
+  <!-- 3D: la única banda oscura, como las páginas de fotografía de un manual -->
+  <section class="three" aria-labelledby="three-h">
+    <div class="three__text">
+      <h2 class="sec__h" id="three-h">{h.threeTitle}</h2>
+      <p>{g3d.blurb[lang]}</p>
+      <a class="three__link" href={projectHref(lang, g3d.slug)}>{g3d.title} <span class="mono">· {statusShort[g3d.status][lang]}</span></a>
     </div>
+    <div class="three__imgs">
+      <span class="three__big" data-reveal="img"><Picture src={img(g3d.slug, 'full')} alt={altText(g3d, 'full', lang)} sizes="(max-width: 900px) 100vw, 64vw" /></span>
+      <span data-reveal="img"><Picture src={img(g3d.slug, 'b')} alt={altText(g3d, 'b', lang)} sizes="(max-width: 900px) 50vw, 32vw" /></span>
+      <span data-reveal="img"><Picture src={img(g3d.slug, 'e')} alt={altText(g3d, 'e', lang)} sizes="(max-width: 900px) 50vw, 32vw" /></span>
+    </div>
+  </section>
+
+  <div class="book">
+    <!-- Logotipos: hoja de marcas en una tinta; el color aparece al pasar -->
+    <section class="sec" aria-labelledby="logos-h">
+      <div>
+        <h2 class="sec__h" id="logos-h">{h.logosTitle}</h2>
+        <p class="sec__lede">{h.logosLede}</p>
+        <a class="sec__link" href={behanceExtra[0].url} target="_blank" rel="noopener">{h.logosLink}</a>
+      </div>
+      <ul class="logos">
+        {logos.map((l) => (
+          <li class="logos__cell" style={`--s:${l.scale ?? 1}`}>
+            {l.svg ? (
+              <span class="logos__art" role="img" aria-label={l.name} set:html={l.svg} />
+            ) : (
+              <Image class="logos__art logos__art--png" src={l.png!} alt={l.name} widths={[320, 640]} sizes="(max-width: 900px) 40vw, 18vw" />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Sobre mí -->
+    <section class="sec about" id="sobre" aria-labelledby="sobre-h">
+      <h2 class="sec__h" id="sobre-h">{h.aboutTitle}</h2>
+      <div class="about">
+        <p class="about__lead">{t.statement}</p>
+        <p class="about__bio">{t.bio}</p>
+        <div class="about__cols">
+          <div>
+            <h3>{t.expTitle}</h3>
+            <ol class="cv">
+              {t.jobs.map((j) => (
+                <li>
+                  <span class="cv__years mono">{j.years}</span>
+                  <span class="cv__org">{j.org}</span>
+                  <span class="cv__role">{j.role}</span>
+                </li>
+              ))}
+            </ol>
+            <h3>{t.eduTitle}</h3>
+            <ol class="cv">
+              <li>
+                <span class="cv__years mono">{t.eduYears}</span>
+                <span class="cv__org">{t.eduSchool}</span>
+                <span class="cv__role">{t.eduProgram}</span>
+              </li>
+            </ol>
+          </div>
+          <div>
+            <h3>{t.hardTitle}</h3>
+            <ul class="does">
+              {t.hard.map((x) => <li>{x}</li>)}
+            </ul>
+            <h3>{t.skillsTitle}</h3>
+            <ul class="tools">
+              {software.map(([key, name]) => (
+                <li>
+                  <span class="tools__icon" aria-hidden="true" set:html={icon(key)} />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Contacto -->
+  <section class="contact" id="contacto" aria-labelledby="contacto-h">
+    <h2 id="contacto-h">{t.contactLead}</h2>
+    <div class="contact__mail">
+      <a href={`mailto:${contact.email}`}>{contact.email}</a>
+      <button type="button" data-copy={contact.email} data-copied={t.copied}>{t.copy}</button>
+    </div>
+    <ul class="contact__list">
+      <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
+      <li><a href={contact.behanceHref} target="_blank" rel="noopener">Behance · {contact.behance}</a></li>
+    </ul>
+    <footer class="foot">
+      <span>© 2026 {t.name}</span>
+      <span>{h.footer}</span>
+      <a href={href(`/${otherLang(lang)}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang) === 'en' ? 'English' : 'Español'}</a>
+    </footer>
   </section>
 
   <div class="toast" role="status" aria-live="polite" data-toast></div>
@@ -296,69 +486,462 @@ const statusShort: Record<string, Record<Lang, string>> = {
     }
   }
 
-  /* ── Colofón ── */
-  .colophon {
-    padding: clamp(4rem, 10vw, 9rem) var(--gutter) clamp(3rem, 7vw, 6rem);
+  /* ── Secciones del libro ── */
+  .book {
+    padding: 0 var(--gutter);
     border-top: 1px solid var(--rule);
   }
-  .colophon__grid {
+
+  /* Principios */
+  .rules {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: 2rem clamp(2rem, 6vw, 6rem);
-    max-width: 1320px;
-  }
-  .colophon__grid + .colophon__grid {
-    margin-top: clamp(3.5rem, 8vw, 7rem);
-  }
-  .colophon h2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 4rem);
     margin: 0;
-    font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+    padding: 0;
+    list-style: none;
+  }
+  .rule__glyph {
+    display: block;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 1.1rem;
+    overflow: visible;
+    color: var(--ink);
+    --ac: var(--ink);
+  }
+  .rule__glyph :global(.m) {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.25;
+  }
+  .rule h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
+  }
+  .rule p {
+    margin: 0;
+    max-width: 36ch;
+    color: var(--ink-2);
+  }
+
+  /* Aplicaciones */
+  .apps {
+    --h: clamp(260px, 50vh, 520px);
+  }
+  .apps__head {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) auto;
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+    align-items: end;
+  }
+  .apps__head .sec__lede {
+    margin: 0;
+  }
+  .apps__ctrl {
+    display: flex;
+    gap: 6px;
+  }
+  .apps__ctrl button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+  }
+  .apps__ctrl svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  @media (hover: hover) {
+    .apps__ctrl button:hover {
+      border-color: var(--ink);
+    }
+  }
+  .apps__ctrl button:active {
+    scale: 0.96;
+  }
+  .apps__track {
+    display: flex;
+    gap: clamp(12px, 1.4vw, 20px);
+    margin: clamp(1.6rem, 3vw, 2.4rem) calc(var(--gutter) * -1) 0;
+    padding: 0 var(--gutter) 6px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+    cursor: grab;
+  }
+  .apps__track::-webkit-scrollbar {
+    display: none;
+  }
+  .apps__track:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+  .apps__track:global(.is-dragging) {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .apps__track:global(.is-dragging) a {
+    pointer-events: none;
+  }
+  .apps__item {
+    flex: none;
+    width: calc(var(--h) * var(--r));
+  }
+  .apps__item a {
+    display: block;
+    text-decoration: none;
+    -webkit-user-drag: none;
+  }
+  .apps__img {
+    display: block;
+    height: var(--h);
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--paper-2);
+  }
+  .apps__img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    transition: scale 500ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .apps__item a:hover .apps__img :global(img) {
+      scale: 1.025;
+    }
+  }
+  .apps__cap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 0.6rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .apps__cap i {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--chip);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+
+  /* Interfaces */
+  .ui {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(12px, 1.6vw, 24px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ui__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .ui__img {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+  .ui__img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 500ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .ui__card:hover .ui__img :global(img) {
+      scale: 1.025;
+    }
+  }
+  .ui__foot {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1rem 1.1rem 1.2rem;
+  }
+  .ui__title {
+    font-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.75rem);
     font-weight: 750;
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
-  .colophon__text p {
-    margin: 0 0 1em;
-    max-width: 62ch;
+
+  /* 3D */
+  .three {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 2rem clamp(2rem, 5vw, 5rem);
+    padding: clamp(3.5rem, 8vw, 7rem) var(--gutter);
+    background: #161616;
+    color: #f4f3ee;
+  }
+  .three p {
+    margin: 1rem 0 0;
+    max-width: 38ch;
+    color: #c9c7c0;
+  }
+  .three__link {
+    display: inline-block;
+    margin-top: 1.4rem;
+    font-weight: 650;
+    text-underline-offset: 0.2em;
+  }
+  .three__link .mono {
+    font-weight: 400;
+    color: #c9c7c0;
+  }
+  .three__imgs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(10px, 1.2vw, 18px);
+  }
+  .three__imgs > span {
+    display: block;
+    overflow: hidden;
+    border-radius: 3px;
+    aspect-ratio: 16 / 10;
+    --paper: #161616;
+  }
+  .three__imgs .three__big {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 9;
+  }
+  .three__imgs :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Logotipos */
+  .logos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    padding: 1px;
+    list-style: none;
+    background: var(--rule);
+  }
+  .logos__cell {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .logos__art {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    width: calc(64% * var(--s));
+    height: calc(44% * var(--s));
+  }
+  .logos__art :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .logos__art--png {
+    height: calc(64% * var(--s));
+    object-fit: contain;
+  }
+  /* En gris; el color original aparece al pasar el cursor */
+  @media (hover: hover) {
+    .logos__art {
+      filter: grayscale(1) contrast(1.1);
+      opacity: 0.86;
+      transition: filter 260ms var(--ease-out), opacity 260ms var(--ease-out);
+    }
+    .logos__cell:hover .logos__art {
+      filter: none;
+      opacity: 1;
+    }
+  }
+
+  /* Sobre mí */
+  .about__lead {
+    margin: 0;
+    max-width: 30ch;
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .about__bio {
+    margin: 1.2rem 0 0;
+    max-width: 58ch;
     color: var(--ink-2);
   }
-  .colophon__text .colophon__lead {
-    color: var(--ink);
-    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
-    font-weight: 650;
-    line-height: 1.22;
-    letter-spacing: -0.015em;
-    max-width: 30ch;
+  .about__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem clamp(2rem, 4vw, 4rem);
+    margin-top: clamp(2.5rem, 5vw, 4rem);
   }
-  .colophon__bio {
-    font-size: 0.9375rem;
+  .about h3 {
+    margin: 0 0 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1rem;
+    font-weight: 700;
   }
-  .contact__lead {
+  .about h3:not(:first-child) {
+    margin-top: 2.2rem;
+  }
+  .cv,
+  .does,
+  .tools {
     margin: 0;
-    max-width: 26ch;
-    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
-    font-weight: 650;
-    line-height: 1.22;
-    letter-spacing: -0.015em;
-  }
-  .contact__list {
-    margin: 1.6rem 0 0;
     padding: 0;
     list-style: none;
+  }
+  .cv li {
     display: grid;
-    gap: 0.5rem;
-    font-size: 1.125rem;
+    grid-template-columns: 7.5rem 1fr;
+    column-gap: 1rem;
+    padding: 0.35rem 0;
+  }
+  .cv__years {
+    grid-row: span 2;
+    color: var(--ink-3);
+    padding-top: 0.15em;
+  }
+  .cv__org {
+    font-weight: 650;
+  }
+  .cv__role {
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+  }
+  .does li {
+    padding: 0.32rem 0;
+    color: var(--ink-2);
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem 1rem;
+  }
+  .tools li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.9375rem;
+  }
+  .tools__icon {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  .tools__icon :global(svg) {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  /* Contacto: el reverso del manual, en tinta */
+  .contact {
+    padding: clamp(4.5rem, 11vw, 10rem) var(--gutter) 0;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .contact h2 {
+    margin: 0;
+    max-width: 18ch;
+    font-size: clamp(2.2rem, 1.4rem + 3.4vw, 5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
   }
   .contact__mail {
-    all: unset;
-    cursor: copy;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 1.2rem;
+    margin-top: clamp(2rem, 4vw, 3rem);
+  }
+  .contact__mail a {
+    font-size: clamp(1.3rem, 1rem + 1.4vw, 2.2rem);
     font-weight: 650;
-    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-thickness: 2px;
+  }
+  .contact__mail button {
+    min-height: 40px;
+    padding: 0 1rem;
+    border: 1px solid rgb(243 243 242 / 0.4);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: copy;
+    transition: border-color 160ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .contact__mail button:hover {
+      border-color: var(--paper);
+    }
+  }
+  .contact__mail button:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: 3px;
+  }
+  .contact__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 2rem;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.0625rem;
+  }
+  .contact__list a {
+    color: #c9c9c7;
     text-underline-offset: 0.18em;
   }
-  .contact__mail:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 3px;
+  .contact__list a:hover {
+    color: var(--paper);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem 2rem;
+    margin-top: clamp(4rem, 9vw, 8rem);
+    padding: 1.2rem 0 1.6rem;
+    border-top: 1px solid rgb(243 243 242 / 0.18);
+    color: #b5b5b2;
+    font-size: 0.875rem;
+  }
+  .foot a {
+    color: inherit;
   }
 
   /* ── Teléfono y tableta ── */
@@ -384,8 +967,24 @@ const statusShort: Record<string, Record<Lang, string>> = {
     .tabs {
       display: none;
     }
-    .colophon__grid {
+    .rules,
+    .ui,
+    .about__cols,
+    .three {
       grid-template-columns: 1fr;
+    }
+    .apps__head {
+      grid-template-columns: 1fr auto;
+    }
+    .apps__head .sec__lede {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    .apps {
+      --h: clamp(240px, 62vw, 420px);
+    }
+    .logos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

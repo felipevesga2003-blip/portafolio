@@ -69,3 +69,19 @@ plates.forEach((plate) => {
 initCopy();
 initReveal();
 document.querySelectorAll<HTMLElement>('[data-drag]').forEach((el) => initDragGallery(el));
+
+// Flechas de la galería: avanzan casi una pantalla, alineando al siguiente elemento
+document.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
+  const track = b.closest('section')?.querySelector<HTMLElement>('[data-drag]');
+  if (!track) return;
+  b.addEventListener('click', () => {
+    const dir = Number(b.dataset.step);
+    const items = [...track.children] as HTMLElement[];
+    const pad = parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+    const target = track.scrollLeft + dir * track.clientWidth * 0.8;
+    const pick = items
+      .map((el) => el.offsetLeft - pad)
+      .reduce((best, x) => (Math.abs(x - target) < Math.abs(best - target) ? x : best), 0);
+    track.scrollTo({ left: pick, behavior: reduce ? 'auto' : 'smooth' });
+  });
+});

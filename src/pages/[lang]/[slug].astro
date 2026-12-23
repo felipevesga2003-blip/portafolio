@@ -267,23 +267,6 @@ const onSwatch = (hex: string) => {
   .chap {
     padding: 0 var(--gutter);
   }
-  .sec {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: 1.5rem clamp(2rem, 5vw, 5rem);
-    padding: clamp(3.5rem, 8vw, 7rem) 0;
-    border-top: 1px solid var(--rule);
-  }
-  .sec:first-child {
-    border-top: 0;
-  }
-  .sec__h {
-    margin: 0;
-    font-size: clamp(1.4rem, 1.8vw, 1.9rem);
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-  }
   .concept {
     margin: 0;
     max-width: 34em;
@@ -400,9 +383,6 @@ const onSwatch = (hex: string) => {
   }
 
   /* Aplicaciones */
-  .sec--wide {
-    grid-template-columns: 1fr;
-  }
   .apps {
     display: grid;
     gap: clamp(14px, 2vw, 28px);
@@ -480,12 +460,17 @@ const onSwatch = (hex: string) => {
     .cv__img {
       aspect-ratio: 4 / 5;
     }
-    .sec,
     .build--two {
       grid-template-columns: 1fr;
     }
     .apps__row {
       flex-direction: column;
+    }
+    .palette {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    .chip {
+      aspect-ratio: 4 / 3;
     }
     .apps__row > :global(*) {
       flex: none !important;
