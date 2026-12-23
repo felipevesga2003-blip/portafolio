@@ -27,10 +27,29 @@ interface ProjectData {
   behance?: string;
   /** Galería arrastrable en vez de filas. */
   gallery?: boolean;
+  /** Cliente real, proyecto académico o personal (nunca presentar uno como otro). */
+  status: Status;
+  /** Servicios entregados. */
+  services: T[];
+  /** Paleta oficial de la marca (fuente en MARCAS.md). `name` vacío si el manual no lo nombra. */
+  palette: Swatch[];
+  /** Archivos en src/assets/brands/<brand>/ */
+  brand?: {
+    dir: string;
+    logo: string;
+    logoLight?: string;
+    construction?: { file: string; kind: 'original' | 'analysis' };
+  };
+}
+
+export type Status = 'client' | 'academic' | 'personal';
+export interface Swatch {
+  hex: string;
+  name?: T;
 }
 
 export interface Project extends ProjectData {
-  /** Número de canal, según el orden de la lista. */
+  /** Número de orden (01, 02…), según la lista. */
   n: string;
 }
 
@@ -70,6 +89,10 @@ const list: ProjectData[] = [
     sub: { es: 'panadería artesanal', en: 'artisan bakery' },
     color: '#E8C97A',
     category: 'branding',
+    status: 'client',
+    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Empaques', en: 'Packaging' }, { es: 'Señalética', en: 'Signage' }, { es: 'Uniformes', en: 'Uniforms' }, { es: 'Propuesta de espacio', en: 'Space proposal' }],
+    palette: [{ hex: '#E8C97A', name: { es: 'Miel', en: 'Honey' } }, { hex: '#C8813A', name: { es: 'Terracota', en: 'Terracotta' } }, { hex: '#3B2A1A', name: { es: 'Cacao', en: 'Cocoa' } }, { hex: '#F5EDD8', name: { es: 'Crema', en: 'Cream' } }, { hex: '#A0856A', name: { es: 'Arena', en: 'Sand' } }],
+    brand: { dir: 'mamacuchi', logo: 'logo.svg' },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Panadería artesanal: marca, empaques, señalética y espacio con el sabor de lo hecho a mano.',
@@ -99,6 +122,10 @@ const list: ProjectData[] = [
     heading: 'serava studio',
     color: '#CCBC9C',
     category: 'branding',
+    status: 'client',
+    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Versiones de color', en: 'Color versions' }, { es: 'Patrón', en: 'Pattern' }],
+    palette: [{ hex: '#1D1713' }, { hex: '#CCBC9C' }, { hex: '#876B4E' }, { hex: '#DCD6CA' }, { hex: '#313008' }, { hex: '#7D864E' }],
+    brand: { dir: 'serava', logo: 'logo.svg', logoLight: 'logo-light.svg', construction: { file: 'construccion.svg', kind: 'original' } },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Inmobiliaria moderna enfocada en el diseño funcional, la presentación premium de propiedades y la valorización.',
@@ -125,6 +152,10 @@ const list: ProjectData[] = [
     heading: 'TR3S studio',
     color: '#4C5CF4',
     category: 'branding',
+    status: 'client',
+    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Sistema de símbolo', en: 'Symbol system' }],
+    palette: [{ hex: '#3544D5' }, { hex: '#1D4A4A' }, { hex: '#F47B57' }, { hex: '#93D2BC' }, { hex: '#089295' }],
+    brand: { dir: 'tr3s', logo: 'logo.svg' },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Estudio de diseño enfocado en trabajos de branding, con una estética moderna y minimalista.',
@@ -150,6 +181,10 @@ const list: ProjectData[] = [
     heading: 'NoWaste\nKitchen',
     color: '#FACD2B',
     category: 'branding',
+    status: 'academic',
+    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Aplicaciones', en: 'Applications' }],
+    palette: [{ hex: '#FFE138' }, { hex: '#BA7F11' }, { hex: '#4B4C40' }, { hex: '#1DBF47' }],
+    brand: { dir: 'nowaste', logo: 'logo.svg' },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Un proyecto de conciencia social enfocado en reducir el desperdicio de alimentos.',
@@ -172,6 +207,10 @@ const list: ProjectData[] = [
     heading: 'The Hub Dev',
     color: '#8855D9',
     category: 'branding',
+    status: 'client',
+    services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Construcción', en: 'Construction' }, { es: 'Variantes', en: 'Variants' }],
+    palette: [{ hex: '#2E104D', name: { es: 'Morado profundo', en: 'Deep purple' } }, { hex: '#FF5C00', name: { es: 'Naranja', en: 'Orange' } }, { hex: '#F2F0EF', name: { es: 'Blanco hueso', en: 'Off-white' } }, { hex: '#171717', name: { es: 'Gris oscuro', en: 'Dark gray' } }],
+    brand: { dir: 'hubdev', logo: 'logo.svg', logoLight: 'logo-light.svg', construction: { file: 'construccion.svg', kind: 'original' } },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Estudio de desarrollo y programación que combina tecnología, innovación y una estética digital contemporánea.',
@@ -198,6 +237,10 @@ const list: ProjectData[] = [
     heading: 'PHI project',
     color: '#6D6ADD',
     category: 'uxui',
+    status: 'client',
+    services: [{ es: 'Diseño de interfaz web', en: 'Web interface design' }, { es: 'Experiencia de usuario', en: 'User experience' }],
+    palette: [{ hex: '#3834B8' }, { hex: '#6460EC' }, { hex: '#3048AC' }, { hex: '#F4F4F4' }],
+    brand: { dir: 'phi', logo: 'logo-light.svg', logoLight: 'logo-light.svg' },
     tag: { es: '[interfaz de usuario]', en: '[user interface]' },
     blurb: {
       es: 'Experiencias de servicios GPS mediante interacciones intuitivas y una experiencia visual moderna.',
@@ -221,6 +264,10 @@ const list: ProjectData[] = [
     heading: 'UX / UI\nNoWaste Kitchen',
     color: '#F3B44A',
     category: 'uxui',
+    status: 'academic',
+    services: [{ es: 'App móvil', en: 'Mobile app' }, { es: 'Experiencia de usuario', en: 'User experience' }],
+    palette: [{ hex: '#F3B44A' }, { hex: '#101010' }, { hex: '#FFFFFF' }],
+    brand: { dir: 'nowaste', logo: 'logo.svg' },
     tag: {
       es: '[interfaz de usuario y diseño de experiencias]',
       en: '[user interface & experience design]',
@@ -243,6 +290,9 @@ const list: ProjectData[] = [
     heading: 'Galería 3D',
     color: '#27B355',
     category: '3d',
+    status: 'personal',
+    services: [{ es: 'Modelado 3D', en: '3D modeling' }, { es: 'Iluminación y render', en: 'Lighting and rendering' }],
+    palette: [],
     tag: { es: '[producto y escenario]', en: '[product & environment]' },
     blurb: {
       es: 'Entornos y exploraciones visuales enfocadas en atmósfera, iluminación y narrativa.',
@@ -276,3 +326,18 @@ export const categoryLabel: Record<Category, string> = {
 
 /** Otros trabajos publicados en Behance que no tienen ficha propia. */
 export const behanceExtra = [{ title: 'Logofolio', url: 'https://www.behance.net/gallery/123686957/Logofolio' }];
+
+/** SVG de marca en línea (para animar la construcción y recolorear con CSS). */
+const brandSvgs = import.meta.glob<string>('/src/assets/brands/*/*.svg', { eager: true, query: '?raw', import: 'default' });
+export function brandSvg(dir: string, file: string): string {
+  const s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
+  if (!s) throw new Error(`Falta el SVG de marca ${dir}/${file}`);
+  // sin declaración XML ni tamaño fijo: el contenedor decide la escala
+  return s.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*?)\s(width|height)="[^"]*"/g, '<svg$1').replace(/<svg([^>]*?)\s(width|height)="[^"]*"/g, '<svg$1');
+}
+
+export const statusLabel: Record<Status, T> = {
+  client: { es: 'Cliente real', en: 'Real client' },
+  academic: { es: 'Proyecto académico', en: 'Academic project' },
+  personal: { es: 'Proyecto personal', en: 'Personal project' },
+};

@@ -1,115 +1,48 @@
 ---
-import '@fontsource-variable/inter/opsz.css';
-import '@fontsource-variable/inter/opsz-italic.css';
-import '@fontsource/iosevka-charon/latin-300-italic.css';
-import '@fontsource/iosevka-charon/latin-ext-300-italic.css';
-import 'lenis/dist/lenis.css';
-import '../styles/global.css';
-import { ClientRouter } from 'astro:transitions';
-import Remote from '../components/Remote.astro';
+/** Layout común a las tres direcciones: metadatos, idiomas, accesibilidad.
+ *  Cada dirección añade sus fuentes y estilos en el slot «head». */
 import { ui } from '../data/i18n';
-import { href, homeHref, type Lang } from '../lib/paths';
+import { href, otherLang, type Lang } from '../lib/paths';
 
 interface Props {
   lang: Lang;
+  /** Ruta sin idioma, p. ej. `/` o `/mamacuchi/`. */
+  path: string;
   title?: string;
   description?: string;
-  /** Ruta sin idioma, p. ej. `/` o `/ch/serava-studio/`. */
-  path: string;
-  channel?: string;
-  /** Nombre del canal para el rótulo grande al cambiar de canal. */
-  channelName?: string;
-  accent?: string;
-  boot?: boolean;
-  nav?: { prev?: string; next?: string; channels?: string[] };
+  ogImage?: string;
+  bodyClass?: string;
 }
 
-const { lang, title, description, path, channel = '00', channelName, accent, boot = false, nav = {} } = Astro.props;
+const { lang, path, title, description, ogImage, bodyClass } = Astro.props;
 const t = ui[lang];
-const canonical = new URL(href(`/${lang}${path}`), Astro.site);
-const altEs = new URL(href(`/es${path}`), Astro.site);
-const altEn = new URL(href(`/en${path}`), Astro.site);
-const typekit = import.meta.env.PUBLIC_TYPEKIT_ID ?? 'brr1kiy'; // proyecto web «Portafolio» en Adobe Fonts
-const ogImage = new URL(href('/og.jpg'), Astro.site);
-const home = homeHref(lang);
+const fullTitle = title ? `${title} — ${t.name}` : t.metaTitle;
+const desc = description ?? t.metaDesc;
+const url = (l: Lang) => new URL(href(`/${l}${path}`), Astro.site);
 ---
 
 <!doctype html>
-<html lang={lang} style={accent ? `--accent:${accent}` : undefined} transition:animate="none">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ?? t.metaTitle}</title>
-    <meta name="description" content={description ?? t.metaDesc} />
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="es" href={altEs} />
-    <link rel="alternate" hreflang="en" href={altEn} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={url(lang)} />
+    <link rel="alternate" hreflang={lang} href={url(lang)} />
+    <link rel="alternate" hreflang={otherLang(lang)} href={url(otherLang(lang))} />
     <link rel="alternate" hreflang="x-default" href={new URL(href('/'), Astro.site)} />
-    <meta property="og:title" content={title ?? t.metaTitle} />
-    <meta property="og:description" content={description ?? t.metaDesc} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site)} />}
     <meta property="og:locale" content={lang === 'es' ? 'es_CO' : 'en_US'} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0C0C0A" />
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
-    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
-    {typekit && <link rel="stylesheet" href={`https://use.typekit.net/${typekit}.css`} />}
-    <script is:inline>
-      try {
-        if (sessionStorage.getItem('fv-boot')) document.documentElement.classList.add('booted');
-      } catch (e) {}
-      document.documentElement.classList.add('js');
-    </script>
-    <ClientRouter fallback="swap" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <slot name="head" />
   </head>
-  <body data-prev={nav.prev} data-next={nav.next} data-home={home} data-channels={nav.channels ? JSON.stringify(nav.channels) : undefined} data-away={t.away} data-lost={t.lost} data-snd-on={t.soundOn} data-snd-off={t.soundOff}>
+  <body class={bodyClass} data-lang={lang}>
     <a class="skip" href="#main">{t.skip}</a>
-
-    {boot && (
-      <div id="boot" aria-hidden="true">
-        <div class="boot__line"></div>
-      </div>
-    )}
-
-    <header class="osd">
-      <a class="osd__ch" href={home} aria-label="Felipe Vesga — inicio">
-        <span class="osd__num">CH {channel}</span>
-        <span class="osd__name">Felipe Vesga</span>
-      </a>
-      <button type="button" class="osd__snd" data-sound aria-pressed="false">{t.soundOff}</button>
-      <span class="osd__clock" data-clock aria-hidden="true">--:--</span>
-      <nav class="osd__lang" aria-label="Idioma / Language">
-        <a href={href(`/es${path}`)} data-lang="es" aria-current={lang === 'es' ? 'true' : undefined} hreflang="es" lang="es">ES</a>
-        <span aria-hidden="true">/</span>
-        <a href={href(`/en${path}`)} data-lang="en" aria-current={lang === 'en' ? 'true' : undefined} hreflang="en" lang="en">EN</a>
-      </nav>
-    </header>
-
-    <div class="osd-big" data-osd-big aria-hidden="true">
-      <span class="osd-big__ch">CH {channel}</span>
-      {channelName && <span class="osd-big__name">{channelName}</span>}
-    </div>
-
-    <main id="main">
-      <slot />
-    </main>
-
-    <Remote lang={lang} channel={channel} prev={nav.prev} next={nav.next} channels={nav.channels ?? []} home={home} />
-
-    <div class="crt" aria-hidden="true">
-      <div class="crt__grain"></div>
-      <div class="crt__scan"></div>
-      <div class="crt__vignette"></div>
-    </div>
-    <canvas id="crt-gl" aria-hidden="true" transition:persist="crt-gl"></canvas>
-    <div class="toast" role="status" aria-live="polite" data-toast></div>
-    <div class="poweroff" data-off hidden>
-      <span class="poweroff__dot" aria-hidden="true"></span>
-      <button type="button" class="poweroff__on mono" data-power-on>⏻ {t.powerOn}</button>
-    </div>
-
-    <script>
-      import '../scripts/main.ts';
-    </script>
+    <slot />
   </body>
 </html>

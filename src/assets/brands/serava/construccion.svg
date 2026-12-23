@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Capa_2" data-name="Capa 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780.33 1767.91">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke-width: 3px;
+      }
+
+      .cls-1, .cls-2 {
+        fill: none;
+        stroke: #dcd6ca;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-2 {
+        stroke-width: 2px;
+      }
+    </style>
+  </defs>
+  <g id="Capa_3" data-name="Capa 3">
+    <g>
+      <polygon class="cls-2" points="19.82 513.61 760.51 760.51 760.51 1254.3 19.82 1007.4 19.82 513.61"/>
+      <polygon class="cls-2" points="19.82 513.61 760.51 19.82 760.51 513.61 19.82 1007.4 19.82 513.61"/>
+      <polygon class="cls-2" points="19.82 1254.3 760.51 760.51 760.51 1254.3 19.82 1748.09 19.82 1254.3"/>
+      <circle class="cls-1" cx="760.51" cy="19.82" r="18.32"/>
+      <circle class="cls-1" cx="760.51" cy="513.61" r="18.32"/>
+      <circle class="cls-1" cx="760.51" cy="760.51" r="18.32"/>
+      <circle class="cls-1" cx="760.51" cy="1254.3" r="18.32"/>
+      <circle class="cls-1" cx="19.82" cy="513.61" r="18.32"/>
+      <circle class="cls-1" cx="19.82" cy="1007.4" r="18.32"/>
+      <circle class="cls-1" cx="19.82" cy="1254.3" r="18.32"/>
+      <circle class="cls-1" cx="19.82" cy="1748.09" r="18.32"/>
+    </g>
+    <rect class="cls-1" x="19.82" y="19.82" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="19.82" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="19.82" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="266.72" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="266.72" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="266.72" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="513.61" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="513.61" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="513.61" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="760.51" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="760.51" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="760.51" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="1007.4" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="1007.4" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="1007.4" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="1254.3" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="1254.3" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="1254.3" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="19.82" y="1501.19" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="266.72" y="1501.19" width="246.89" height="246.89"/>
+    <rect class="cls-1" x="513.61" y="1501.19" width="246.89" height="246.89"/>
+  </g>
+</svg>

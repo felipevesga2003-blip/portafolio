@@ -1,67 +1,14 @@
 ---
-import '@fontsource-variable/inter/opsz-italic.css';
-import '@fontsource/iosevka-charon/latin-300-italic.css';
-import '../styles/global.css';
-import { href } from '../lib/paths';
+import Base from '../layouts/Base.astro';
+import { ui } from '../data/i18n';
+import { homeHref } from '../lib/paths';
+const t = ui.es;
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sin señal · No signal — Felipe Vesga</title>
-    <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
-    <link rel="stylesheet" href="https://use.typekit.net/brr1kiy.css" />
-  </head>
-  <body>
-    <main class="nosignal">
-      <div class="bars" aria-hidden="true">
-        {['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'].map((c) => <i style={`background:${c}`} />)}
-      </div>
-      <h1 aria-label="Sin señal / No signal">SIN SE<span class="ntilde">N</span>AL <span class="h1sub">/ NO SIGNAL</span></h1>
-      <p class="mono">404 · este canal no existe — this channel doesn’t exist</p>
-      <p><a href={href('/es/')}>volver a la guía</a> · <a href={href('/en/')}>back to the guide</a></p>
-    </main>
-    <div class="crt" aria-hidden="true"><div class="crt__grain"></div><div class="crt__scan"></div><div class="crt__vignette"></div></div>
-  </body>
-</html>
-
-<style>
-  .nosignal {
-    min-height: 100svh;
-    display: grid;
-    place-content: center;
-    gap: 1.2rem;
-    padding: var(--gutter);
-    text-align: center;
-  }
-  .bars {
-    display: flex;
-    width: min(560px, 86vw);
-    height: 160px;
-    margin: 0 auto 1rem;
-    opacity: 0.85;
-    filter: blur(0.6px);
-  }
-  .bars i {
-    flex: 1;
-  }
-  h1 {
-    margin: 0;
-    font-family: var(--f-display);
-    font-size: clamp(2.4rem, 8vw, 6rem);
-    color: var(--phosphor);
-    text-shadow: var(--glow);
-    line-height: 1;
-  }
-  h1 .h1sub {
-    display: block;
-    font-size: 0.4em;
-    margin-top: 0.3em;
-  }
-  p {
-    margin: 0;
-  }
-</style>
+<Base lang="es" path="/404/" title={t.notFoundTitle}>
+  <main id="main">
+    <h1>{t.notFoundTitle} · {ui.en.notFoundTitle}</h1>
+    <p>{t.notFoundBody}</p>
+    <p><a href={homeHref('es')}>{t.back}</a> · <a href={homeHref('en')}>{ui.en.back}</a></p>
+  </main>
+</Base>

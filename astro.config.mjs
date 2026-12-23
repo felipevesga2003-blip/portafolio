@@ -1,14 +1,15 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-
 import sitemap from '@astrojs/sitemap';
 
-// Mientras no haya dominio propio, la web vive en GitHub Pages:
-// https://felipevesga2003-blip.github.io/portafolio/
-// Con dominio: cambiar `site` y quitar `base`.
+// GitHub Pages: https://felipevesga2003-blip.github.io/portafolio/
+// Las vistas previas de cada dirección se compilan con BASE=/portafolio/v/<nombre>
+// (ver scripts/deploy-preview.sh). Con dominio propio: cambiar `site` y `base`.
+const base = process.env.BASE ?? '/portafolio';
+
 export default defineConfig({
   site: 'https://felipevesga2003-blip.github.io',
-  base: '/portafolio',
+  base,
   trailingSlash: 'always',
   build: { format: 'directory' },
   image: { responsiveStyles: false },

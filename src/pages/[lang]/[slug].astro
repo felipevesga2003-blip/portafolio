@@ -1,0 +1,26 @@
+---
+/* Base sin dirección visual: estructura y contenido de un proyecto. */
+import Base from '../../layouts/Base.astro';
+import Picture from '../../components/Picture.astro';
+import { ui } from '../../data/i18n';
+import { projects, img, altText, statusLabel } from '../../data/projects';
+import { LANGS, homeHref, type Lang } from '../../lib/paths';
+
+export function getStaticPaths() {
+  return LANGS.flatMap((lang) => projects.map((p, i) => ({ params: { lang, slug: p.slug }, props: { i } })));
+}
+const lang = Astro.params.lang as Lang;
+const { i } = Astro.props as { i: number };
+const p = projects[i];
+const t = ui[lang];
+---
+
+<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]}>
+  <main id="main">
+    <p><a href={homeHref(lang)}>{t.back}</a></p>
+    <h1>{p.title}</h1>
+    <p>{statusLabel[p.status][lang]} · {p.services.map((s) => s[lang]).join(', ')}</p>
+    <p>{p.desc[lang].replace(/\*\*/g, '')}</p>
+    <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="100vw" eager />
+  </main>
+</Base>
