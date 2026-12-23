@@ -31,14 +31,24 @@ const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 };
-// texto sobre la muestra: claro u oscuro según la luminancia
-const onSwatch = (hex: string) => {
+// texto sobre la muestra: el de mayor contraste WCAG entre tinta y papel
+const lum = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? '#141414' : '#F3F3F2';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+const onSwatch = (hex: string) => {
+  const pick = (a: string, b: string) => (ratio(hex, a) >= ratio(hex, b) ? a : b);
+  const ink = pick('#141414', '#F3F3F2');
+  // tonos medios donde ninguna tinta del sitio llega a 4,5:1: blanco o negro puros
+  return ratio(hex, ink) >= 4.5 ? ink : pick('#000000', '#FFFFFF');
 };
 ---
 

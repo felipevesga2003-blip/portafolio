@@ -43,7 +43,10 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-p {
+p,
+li,
+dd,
+figcaption {
   text-wrap: pretty;
 }
 
@@ -300,6 +303,33 @@ a {
 .toast.is-on {
   translate: -50% 0;
   opacity: 1;
+}
+
+/* Pantallas táctiles: los enlaces de texto conservan su tamaño visual pero su área de
+   toque llega a 44 px */
+@media (pointer: coarse) {
+  .masthead a,
+  .cv__nav a,
+  .next__foot a,
+  .foot a,
+  .contact__list a,
+  .contact__mail a,
+  .sec__link,
+  .three__link {
+    display: inline-block;
+    padding-block: 11px;
+    margin-block: -11px;
+  }
+  .masthead__lang,
+  .cv__nav .mono {
+    padding-inline: 14px;
+    margin-inline: -14px;
+  }
+  .write {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
