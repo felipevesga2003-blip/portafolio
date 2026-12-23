@@ -24,6 +24,7 @@ const k = cieloCopy[lang];
   <canvas class="sky" data-sky aria-hidden="true"></canvas>
 
   <header class="bar">
+    <span class="bar__glass" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <a class="bar__name" href={href(`/${lang}/`)}>{t.name}</a>
     <nav class="bar__nav" aria-label={lang === 'es' ? 'Principal' : 'Main'}>
       <a href="#proyectos">{t.nav.work}</a>
@@ -156,23 +157,61 @@ const k = cieloCopy[lang];
     font-size: 0.9375rem;
     transition: color 300ms var(--ease-out);
   }
-  .bar[data-mode='paper'] {
-    background: var(--paper);
-    color: var(--ink);
-    box-shadow: 0 1px 0 rgb(16 24 43 / 0.1);
-  }
-  .bar[data-mode='night'] {
-    background: var(--navy);
-    color: var(--paper);
-  }
-  .bar[data-mode='float'] {
-    background: var(--sky-now, transparent);
+  /* Cristal con desenfoque progresivo: seis capas de blur creciente hacia arriba, cada una
+     enmascarada en degradé, más un velo del color del momento. Se extiende por debajo de la
+     barra para que lo que se acerca se vaya difuminando sin borde. */
+  @property --tint {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
   }
   .bar {
-    transition: color 300ms var(--ease-out), background-color 300ms var(--ease-out), translate 260ms var(--ease-out);
+    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 0%, transparent);
+    transition:
+      color 400ms var(--ease-out),
+      --tint 500ms var(--ease-out),
+      translate 320ms var(--ease-out);
   }
+  .bar[data-mode='float'] {
+    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 46%, transparent);
+  }
+  .bar[data-mode='paper'] {
+    --tint: color-mix(in srgb, var(--paper) 72%, transparent);
+    color: var(--ink);
+  }
+  .bar[data-mode='night'] {
+    --tint: color-mix(in srgb, var(--navy) 70%, transparent);
+    color: var(--paper);
+  }
+  .bar__glass {
+    position: absolute;
+    inset: 0 0 -64px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--tint) 0%, var(--tint) 45%, transparent 100%);
+    opacity: 0;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .bar:not([data-mode='sky']) .bar__glass {
+    opacity: 1;
+  }
+  .bar__glass i {
+    position: absolute;
+    inset: 0;
+    --m: linear-gradient(to bottom, #000 var(--a), transparent var(--b));
+    -webkit-mask-image: var(--m);
+    mask-image: var(--m);
+    -webkit-backdrop-filter: blur(var(--r));
+    backdrop-filter: blur(var(--r));
+  }
+  .bar__glass i:nth-child(1) { --r: 1px;  --a: 60%; --b: 100%; }
+  .bar__glass i:nth-child(2) { --r: 2px;  --a: 50%; --b: 88%; }
+  .bar__glass i:nth-child(3) { --r: 4px;  --a: 40%; --b: 76%; }
+  .bar__glass i:nth-child(4) { --r: 8px;  --a: 30%; --b: 64%; }
+  .bar__glass i:nth-child(5) { --r: 14px; --a: 20%; --b: 52%; }
+  .bar__glass i:nth-child(6) { --r: 22px; --a: 10%; --b: 40%; }
   .bar:global(.is-away) {
-    translate: 0 -100%;
+    translate: 0 calc(-100% - 72px);
   }
   .bar:focus-within {
     translate: 0 0;
