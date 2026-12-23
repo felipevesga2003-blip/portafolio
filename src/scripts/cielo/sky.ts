@@ -193,6 +193,10 @@ const FRAG = /* glsl */ `
     // contraluz: los bordes finos se encienden cuando el sol queda detrás
     float back = max(-uLight.z, 0.0);
     col += uSun * pow(1.0 - t.a, 2.0) * back * 0.55;
+    // curva con hombro: las altas luces se comprimen hasta ~96 % en lugar de quemarse;
+    // medios y sombras quedan intactos (así la cima conserva su relieve)
+    vec3 over = max(col - 0.72, 0.0);
+    col = min(col, 0.72) + 0.24 * (1.0 - exp(-over / 0.24));
     float f = smoothstep(uFogNear, uFogFar, vDist);
     col = mix(col, uSky, f * 0.38);
     a *= gain * (1.0 - f * 0.35) * smoothstep(uNear0, uNear1, vDist);
