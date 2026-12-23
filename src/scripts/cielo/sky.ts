@@ -187,7 +187,7 @@ const FRAG = /* glsl */ `
     lit = max(lit, pow(1.0 - t.a, 1.3)); // el borde fino deja pasar luz: nunca gris
     vec3 shadowC = mix(uAmb, uSky, 0.38) * uShadowK;
     vec3 relit = mix(shadowC, uSun, lit) * mix(0.9, 1.06, diff) * vert;
-    vec3 col = mix(t.rgb * 1.08, relit, 0.78);
+    vec3 col = mix(t.rgb, relit, 0.78);
     // borde muy fino: algo de luz atravesada (sutil, para no dibujar contornos)
     col = mix(col, uSun, pow(1.0 - t.a, 3.0) * 0.25);
     // contraluz: los bordes finos se encienden cuando el sol queda detrás
@@ -195,8 +195,8 @@ const FRAG = /* glsl */ `
     col += uSun * pow(1.0 - t.a, 2.0) * back * 0.55;
     // curva con hombro: las altas luces se comprimen hasta ~96 % en lugar de quemarse;
     // medios y sombras quedan intactos (así la cima conserva su relieve)
-    vec3 over = max(col - 0.72, 0.0);
-    col = min(col, 0.72) + 0.24 * (1.0 - exp(-over / 0.24));
+    vec3 over = max(col - 0.62, 0.0);
+    col = min(col, 0.62) + 0.29 * (1.0 - exp(-over / 0.26));
     float f = smoothstep(uFogNear, uFogFar, vDist);
     col = mix(col, uSky, f * 0.38);
     a *= gain * (1.0 - f * 0.35) * smoothstep(uNear0, uNear1, vDist);
