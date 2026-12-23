@@ -1,0 +1,1 @@
+import{i as e,n as t,r as n}from"./manual-shared.DEovKv3w.js";document.querySelectorAll(`[data-stage]`).forEach(e=>n(e)),t(),e(`[data-reveal]`);
