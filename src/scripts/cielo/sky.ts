@@ -6,8 +6,11 @@
  * calculan con luz física y se componen encima de ese color plano. */
 import {
   CanvasTexture,
-  CircleGeometry,
-  Color,
+  Mesh as QuadMesh,
+  OrthographicCamera,
+  ShaderMaterial,
+  WebGLRenderTarget,
+    Color,
   Data3DTexture,
   HalfFloatType,
   LinearFilter,
@@ -91,14 +94,62 @@ const COMPOSITE = /* glsl */ `
     return mix(color, vec3(newPeak), g);
   }
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+    // la nube llega premultiplicada: se tonifica tal cual y se pone encima (over),
+    // sin dividir por su opacidad, que en los bordes finos amplificaría el ruido
     vec4 c = texture2D(cloudsBuffer, uv);
     float a = clamp(c.a, 0.0, 1.0);
-    vec3 radiance = a > 1e-4 ? c.rgb / a : vec3(0.0);
-    vec3 cloud = neutralTM(radiance * exposure);
-    outputColor = vec4(mix(inputColor.rgb, cloud, a), 1.0);
+    vec3 cloud = neutralTM(max(c.rgb, 0.0) * exposure);
+    outputColor = vec4(inputColor.rgb * (1.0 - a) + cloud, 1.0);
   }
 `;
+/* Acumulación temporal propia: con la cámara quieta promedia los cuadros (el muestreo
+ * aleatorio del raymarching converge y deja de «bailar»); al moverse se reinicia. */
+class CloudAccumulator {
+  private read = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  private write = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  private mat = new ShaderMaterial({
+    uniforms: { current: { value: null }, history: { value: null }, weight: { value: 1 }, texel: { value: new Vector3() } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader:
+      // filtro gaussiano de ~1 px sobre la nube: quita la pelusa del escalado temporal
+      'uniform sampler2D current; uniform sampler2D history; uniform float weight; uniform vec3 texel; varying vec2 vUv;' +
+      'vec4 soft(vec2 uv){ vec2 o = texel.xy * texel.z; vec4 c = texture2D(current, uv) * 4.0;' +
+      ' c += (texture2D(current, uv + vec2(o.x, 0.0)) + texture2D(current, uv - vec2(o.x, 0.0)) + texture2D(current, uv + vec2(0.0, o.y)) + texture2D(current, uv - vec2(0.0, o.y))) * 2.0;' +
+      ' c += texture2D(current, uv + o) + texture2D(current, uv - o) + texture2D(current, uv + vec2(o.x, -o.y)) + texture2D(current, uv + vec2(-o.x, o.y));' +
+      ' return c / 16.0; }' +
+      'void main(){ gl_FragColor = mix(texture2D(history, vUv), soft(vUv), weight); }',
+    depthTest: false,
+    depthWrite: false,
+  });
+  private quad = new QuadMesh(new PlaneGeometry(2, 2), this.mat);
+  private cam = new OrthographicCamera();
+  private n = 0;
+  setSize(w: number, h: number) {
+    this.read.setSize(w, h);
+    this.write.setSize(w, h);
+    this.mat.uniforms.texel.value.set(1 / w, 1 / h, this.blur);
+    this.n = 0;
+  }
+  blur = 1.15;
+  render(renderer: WebGLRenderer, current: Texture, moving: boolean) {
+    if (moving) this.n = 0;
+    this.mat.uniforms.current.value = current;
+    this.mat.uniforms.history.value = this.read.texture;
+    this.mat.uniforms.weight.value = this.n === 0 ? 1 : Math.max(1 / (this.n + 1), 1 / 240);
+    this.n++;
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.write);
+    renderer.render(this.quad, this.cam);
+    renderer.setRenderTarget(prev);
+    [this.read, this.write] = [this.write, this.read];
+    return this.read.texture;
+  }
+}
+
 class FlatSkyComposite extends Effect {
+  source: Texture | null = null;
+  moving = true;
+  private acc = new CloudAccumulator();
   constructor() {
     super('FlatSkyComposite', COMPOSITE, {
       uniforms: new Map<string, Uniform>([
@@ -106,6 +157,13 @@ class FlatSkyComposite extends Effect {
         ['exposure', new Uniform(9)],
       ]),
     });
+  }
+  override update(renderer: WebGLRenderer) {
+    if (!this.source) return;
+    this.uniforms.get('cloudsBuffer')!.value = this.acc.render(renderer, this.source, this.moving);
+  }
+  override setSize(width: number, height: number) {
+    this.acc.setSize(width, height);
   }
 }
 
@@ -189,12 +247,28 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
   const clouds = new CloudsEffect(camera);
   clouds.qualityPreset = opt.mobile ? 'low' : 'high';
-  clouds.coverage = 0.42;
-  if (location.search.includes('nohaze')) clouds.haze = false;
-  clouds.localWeatherVelocity.set(0.0006, 0.0002);
+  // tres alturas, una por canal del mapa de clima propio (scripts/cloud-weather.py):
+  // R cúmulos bajos, G torres con desarrollo vertical, B nubes medias sueltas. Sin cirros.
+  clouds.cloudLayers.set([
+    // shapeAlteringBias ~0,6: base plana y cima redonda (cúmulo), no cono
+    { channel: 'r', altitude: 900, height: 1000, densityScale: 0.2, shapeAmount: 1, shapeDetailAmount: 0.22, coverageFilterWidth: 0.35, shapeAlteringBias: 0.6 },
+    { channel: 'g', altitude: 1300, height: 2100, densityScale: 0.22, shapeAmount: 1, shapeDetailAmount: 0.22, coverageFilterWidth: 0.35, shapeAlteringBias: 0.48 },
+    { channel: 'b', altitude: 3700, height: 900, densityScale: 0.16, shapeAmount: 1, shapeDetailAmount: 0.45, coverageFilterWidth: 0.4, shapeAlteringBias: 0.6, shadow: true },
+    { channel: 'a', altitude: 0, height: 0 },
+  ]);
+  const q0 = new URLSearchParams(location.search);
+  clouds.coverage = Number(q0.get('cov') ?? 0.4);
+  clouds.localWeatherRepeat.setScalar(334); // una repetición del mapa ≈ 30 km
+  clouds.shapeRepeat.setScalar(Number(q0.get('sr') ?? 4e-4)); // varios bultos por nube
+  clouds.shapeDetailRepeat.setScalar(3e-3);
+  clouds.shapeDetail = !q0.has('nodetail');
+  clouds.turbulence = false;
+  if (q0.has('notu')) clouds.temporalUpscale = false;
+  if (q0.has('rs')) clouds.resolutionScale = Number(q0.get('rs'));
+  if (q0.has('q')) clouds.qualityPreset = q0.get('q') as 'low' | 'medium' | 'high' | 'ultra';
   const composite = new FlatSkyComposite();
   clouds.events.addEventListener('change', (e) => {
-    if (e.property === 'atmosphereOverlay') composite.uniforms.get('cloudsBuffer')!.value = clouds.atmosphereOverlay?.map ?? null;
+    if (e.property === 'atmosphereOverlay') composite.source = clouds.atmosphereOverlay?.map ?? null;
   });
 
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType, multisampling: 0 });
@@ -205,7 +279,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const generator = new PrecomputedTexturesGenerator(renderer);
   const [, weather, shape, detail, turbulence, stbn] = await Promise.all([
     generator.update(),
-    loadTexture(`${BASE}/clouds/local_weather.png`),
+    loadTexture(`${BASE}/clouds/weather-cielo.png`),
     load3D(`${BASE}/clouds/shape.bin`, CLOUD_SHAPE_TEXTURE_SIZE),
     load3D(`${BASE}/clouds/shape_detail.bin`, CLOUD_SHAPE_DETAIL_TEXTURE_SIZE),
     loadTexture(`${BASE}/clouds/turbulence.png`),
@@ -233,16 +307,12 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   clouds.stbnTexture = stbn;
   await document.fonts.load(`760 200px ${opt.font}`).catch(() => {});
 
-  // sol plano: un disco que mira siempre a la cámara, lejos en la dirección del sol
-  const sun = new Mesh(new CircleGeometry(1, 128), new MeshBasicMaterial({ color: '#FFC98A', toneMapped: false }));
-  scene.add(sun);
-
   // titulares planos dentro del cielo
   let title1 = new Mesh();
   let title2 = new Mesh();
   let titleLines = 0;
-  const T1 = { y: 12000, z: 10900 }; // delante y por encima del crucero
-  const T2 = { y: 26000, z: 700 }; // bajo las nubes, con las bases rozándolo
+  const T1 = { y: 9000, z: 6250 }; // delante y por encima del crucero
+  const T2 = { y: 24000, z: 640 }; // bajo las nubes, con las bases rozándolo
   function layoutTitles() {
     const n = camera.aspect < 0.8 ? 3 : 2;
     if (n !== titleLines) {
@@ -257,7 +327,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     }
     const visW = (d: number) => 2 * d * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
     const w1 = visW(T1.y) * (n === 3 ? 0.82 : 0.7);
-    const w2 = visW(T2.y - 16000) * 0.8;
+    const w2 = visW(T2.y - 15000) * 0.8;
     // en el marco local el plano mira al sur (hacia la cámara) con la letra derecha
     const face = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
     for (const [t, w, pos] of [
@@ -265,17 +335,17 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       [title2, w2, T2],
     ] as const) {
       t.scale.set(w, w * t.userData.ratio, 1);
-      toWorld(0, pos.y, pos === T1 && n === 3 ? pos.z + 700 : pos.z, t.position);
+      toWorld(0, pos.y, pos === T1 && n === 3 ? pos.z + 450 : pos.z, t.position);
       t.quaternion.copy(frameQ).multiply(face);
     }
   }
 
   // recorrido de la cámara (metros en el marco local): crucero → techo de nubes → dentro → debajo
   const keys = [
-    { p: 0, y: 0, z: 10000, pitch: -9 },
-    { p: 0.42, y: 9000, z: 2600, pitch: -6 },
-    { p: 0.7, y: 13000, z: 1300, pitch: -1 },
-    { p: 1, y: 16000, z: 420, pitch: 5 },
+    { p: 0, y: 0, z: 5600, pitch: -8 },
+    { p: 0.42, y: 7000, z: 3700, pitch: -5 },
+    { p: 0.7, y: 11500, z: 1700, pitch: -1 },
+    { p: 1, y: 15000, z: 520, pitch: 5 },
   ];
   const at = (p: number) => {
     let i = 0;
@@ -290,7 +360,6 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const eased = { mx: 0, my: 0 };
   const sky = new Color();
   const tmp = new Color();
-  const sunDirLocal = new Vector3();
   const sunDir = new Vector3();
   const camLocalQ = new Quaternion();
   const qa = new Quaternion();
@@ -325,41 +394,31 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     // cámara
     const k = at(Math.min(1, p));
     const y = k.y + q * 7000;
-    const z = Math.max(30, k.z - q * 400);
+    const z = Math.max(30, k.z - q * 500);
     toWorld(eased.mx * 60, y, z, camera.position);
     qa.setFromAxisAngle(AZ, -eased.mx * 0.035);
     // al terminar la portada la cámara levanta la vista hacia el techo de nubes
     const u = p + q * 2;
-    const lookUp = 22 * smooth((u - 0.92) / 0.2);
+    const lookUp = 22 * smooth((u - 0.88) / 0.15);
     qb.setFromAxisAngle(AX, MathUtils.degToRad(90 + k.pitch + lookUp) - eased.my * 0.02);
     camLocalQ.copy(qa).multiply(qb);
     camera.quaternion.copy(frameQ).multiply(camLocalQ);
     camera.updateMatrixWorld();
 
     // sol: amanece a la izquierda, al bajar la página se pone a la derecha
-    // luz física: alta de día (nubes blancas), rasante al atardecer (doradas)
+    // luz física: alta y de lado de día (volumen marcado), rasante al atardecer (doradas)
     const dusk = smooth((q - 0.15) / 0.6);
     const dirAt = (elevDeg: number, azimDeg: number, out: Vector3) => {
       const e = MathUtils.degToRad(elevDeg);
       const a = MathUtils.degToRad(azimDeg);
       return out.set(Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)).applyQuaternion(frameQ);
     };
-    clouds.sunDirection.copy(dirAt(MathUtils.lerp(34, 4, dusk), MathUtils.lerp(-30, 26, dusk), sunDir));
-    // el disco plano es diseño: se coloca donde compone mejor (bajo, a un lado), no en el cénit
-    dirAt(MathUtils.lerp(1.5, 3, dusk) + lookUp * 0.85, MathUtils.lerp(-30, 22, dusk), sunDirLocal);
-    const sunDist = 60000;
-    sun.position.copy(camera.position).addScaledVector(sunDirLocal, sunDist);
-    sun.quaternion.copy(camera.quaternion);
-    // bajo la capa no se ve el sol: el disco se encoge (plano) y vuelve al atardecer
-    const sunSize = Math.max(smooth((z - 2500) / 700), smooth((q - 0.45) / 0.2));
-    sun.visible = sunSize > 0.001;
-    sun.scale.setScalar(sunSize * sunDist * Math.tan(MathUtils.degToRad(camera.aspect < 0.8 ? 4.5 : 3.6)));
-    (sun.material as MeshBasicMaterial).color.set(dusk > 0.02 ? '#FF9A52' : '#FFC98A');
+    clouds.sunDirection.copy(dirAt(MathUtils.lerp(34, 5, dusk), MathUtils.lerp(Number(q0.get('az') ?? 140), 38, dusk), sunDir));
 
     // cielo plano: por altura en la portada, por hora del día después
-    if (z > 7000) sky.copy(SKY.deep).lerp(SKY.high, smooth((10000 - z) / 3000));
-    else if (z > 2200) sky.copy(SKY.high).lerp(SKY.inside, smooth((7000 - z) / 4800));
-    else sky.copy(SKY.inside).lerp(SKY.under, smooth((1800 - z) / 1100));
+    if (z > 4400) sky.copy(SKY.deep).lerp(SKY.high, smooth((5600 - z) / 1200));
+    else if (z > 1600) sky.copy(SKY.high).lerp(SKY.inside, smooth((4400 - z) / 2800));
+    else sky.copy(SKY.inside).lerp(SKY.under, smooth((1600 - z) / 900));
     if (q > 0) {
       const stops: [number, Color][] = [
         [0, sky.clone()],
@@ -376,13 +435,14 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     (scene.background as Color).copy(sky);
 
     title1.visible = p < 0.6;
-    title2.visible = p > 0.4 && u < 1.14;
+    title2.visible = p > 0.4 && u < 1.04;
 
     // render: continuo mientras algo cambia; en reposo, a medio ritmo (las nubes siguen vivas)
     const key = `${p.toFixed(4)}|${q.toFixed(4)}|${eased.mx.toFixed(3)}|${eased.my.toFixed(3)}`;
     idle = key === lastKey ? idle + 1 : 0;
+    composite.moving = key !== lastKey;
     lastKey = key;
-    if (idle < 120 || idle % 2 === 0) {
+    if (idle < 360) {
       const t0 = performance.now();
       composer.render(dt);
       // si el equipo no da, bajar calidad una vez
@@ -394,12 +454,12 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       }
     }
 
-    opt.onFrame?.({ altitude: Math.max(0, k.z - q * 420), sky: `#${sky.getHexString()}` });
+    opt.onFrame?.({ altitude: Math.max(0, k.z - q * 520), sky: `#${sky.getHexString()}` });
     if (running) raf = requestAnimationFrame(frameFn);
   }
 
   resize();
-  if (location.search.includes('debug')) Object.assign(window, { __sky: { clouds, composite, camera, renderer } });
+  if (location.search.includes('debug')) Object.assign(window, { __sky: { clouds, composite, camera, renderer, composer } });
   return {
     set(s: Partial<SkyState>) {
       Object.assign(state, s);
