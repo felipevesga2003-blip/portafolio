@@ -7,15 +7,11 @@
  * Se reparten en profundidad (cámara multiplano) sobre un cielo de color plano; el scroll baja
  * la cámara a través de la capa de nubes hasta tierra. */
 import {
-  AddEquation,
   CanvasTexture,
   Color,
-  CustomBlending,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
-  OneFactor,
-  OneMinusSrcColorFactor,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -33,9 +29,9 @@ import {
 const files = import.meta.glob<string>('/src/assets/cielo/c-*.webp', { eager: true, query: '?url', import: 'default' });
 const src = (n: string) => files[`/src/assets/cielo/c-${n}.webp`];
 
-const BANKS = ['n77-1', 'n77-2', 'n65-1', 'n71-1', 'n64-1', 'n62-1'];
-const PUFFS = ['n73-1', 'n74-1', 'n71-2', 'n73-3', 'n77-2', 'n64-1'];
-const TOWERS = ['n17-1', 'n48-1'];
+const BANKS = ['n77-1', 'n77-2', 'n65-1', 'n64-1'];
+const PUFFS = ['n73-1', 'n74-1', 'n71-2', 'n77-2', 'n64-1'];
+const TOWERS = ['n74-1', 'n73-1'];
 const VEILS = ['n73-2', 'n73-3'];
 
 export interface SkyState {
@@ -57,13 +53,13 @@ export interface SkyOptions {
 const C = (h: string) => new Color(h);
 type Env = { sky: Color; sun: Color; amb: Color };
 const PAL = {
-  deep: { sky: C('#1F4FA8'), sun: C('#FFF6EA'), amb: C('#9FB6DC') },
-  high: { sky: C('#4A86E0'), sun: C('#FFF8F0'), amb: C('#A9C1E6') },
-  inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#C7D3E4') },
-  under: { sky: C('#8FB2DE'), sun: C('#F4F6FA'), amb: C('#8C9FBF') },
-  clear: { sky: C('#BCDCF3'), sun: C('#FFF4E6'), amb: C('#A3B4CE') },
-  peach: { sky: C('#F6D5B4'), sun: C('#FFD9A8'), amb: C('#B49CA8') },
-  gold: { sky: C('#F3BD8C'), sun: C('#FFB86B'), amb: C('#9C7F95') },
+  deep: { sky: C('#1F4FA8'), sun: C('#FFFDF8'), amb: C('#DDE5F2') },
+  high: { sky: C('#4A86E0'), sun: C('#FFFDF9'), amb: C('#E0E7F3') },
+  inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#DCE3EE') },
+  under: { sky: C('#8FB2DE'), sun: C('#F8F9FC'), amb: C('#C9D2E2') },
+  clear: { sky: C('#BCDCF3'), sun: C('#FFF8F0'), amb: C('#D3DAE6') },
+  peach: { sky: C('#F6D5B4'), sun: C('#FFE6C8'), amb: C('#DCCAD0') },
+  gold: { sky: C('#F3BD8C'), sun: C('#FFD7A8'), amb: C('#D2B9C1') },
 };
 const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -151,8 +147,10 @@ const VERT = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }
 `;
-/* Trama: el resultado se suma como 1 − (1 − cielo)(1 − nube). El shader entrega la luz de la
- * nube; el negro (0) no aporta nada. */
+/* Cada nube es una capa con color (la foto descontaminada del cielo, con sus luces y sombras)
+ * y opacidad propia; se compone en modo normal, como una capa con máscara. Encima, la luz:
+ * normales desde la densidad (mapa de altura = opacidad suavizada), bases más oscuras y cimas
+ * más claras, y contraluz en los bordes finos cuando el sol queda detrás. */
 const FRAG = /* glsl */ `
   uniform sampler2D map;
   uniform vec2 texel;
@@ -160,8 +158,9 @@ const FRAG = /* glsl */ `
   uniform float gain;
   uniform vec3 uSun;
   uniform vec3 uAmb;
-  uniform vec3 uLight;    // dirección de la luz en el plano de la nube (x, y, z hacia la cámara)
-  uniform vec2 uParallax; // paralaje interno por profundidad
+  uniform vec3 uSky;
+  uniform vec3 uLight;
+  uniform vec2 uParallax;
   uniform float uFogNear;
   uniform float uFogFar;
   uniform float uNear0;
@@ -170,32 +169,37 @@ const FRAG = /* glsl */ `
   varying float vDist;
   void main() {
     vec2 uv = vec2(flip > 0.5 ? 1.0 - vUv.x : vUv.x, vUv.y);
-    float depth = texture2D(map, uv).g;
-    uv += uParallax * (depth - 0.5);
-    vec3 m = texture2D(map, uv).rgb;
-    // el borde de la imagen se desvanece (nunca una línea recta)
-    float v = m.r; // la nube tal cual: su degradado fotográfico intacto
+    float hgt = texture(map, uv, 3.0).a;
+    uv += uParallax * (hgt - 0.5);
+    vec4 t = texture2D(map, uv);
     vec2 e2 = min(vUv, 1.0 - vUv);
-    v *= smoothstep(0.0, 0.06, min(e2.x, e2.y));
-    if (v < 0.002) discard;
-    // normales desde el mapa de profundidad
-    float hx = texture2D(map, uv + vec2(texel.x, 0.0)).g - texture2D(map, uv - vec2(texel.x, 0.0)).g;
-    float hy = texture2D(map, uv + vec2(0.0, texel.y)).g - texture2D(map, uv - vec2(0.0, texel.y)).g;
-    vec3 n = normalize(vec3(-hx * 6.0 * (flip > 0.5 ? -1.0 : 1.0), -hy * 6.0, 1.0));
-    float diff = clamp((dot(n, uLight) + 0.55) / 1.55, 0.0, 1.0);
-    // contraluz: los bordes finos (poco grosor) se encienden cuando el sol queda detrás
+    float a = t.a * smoothstep(0.0, 0.12, min(e2.x, e2.y));
+    if (a < 0.003) discard;
+    // normales desde la densidad suavizada (un mapa de altura): la nube como volumen
+    float s = flip > 0.5 ? -1.0 : 1.0;
+    float hx = texture(map, uv + vec2(texel.x, 0.0), 2.5).a - texture(map, uv - vec2(texel.x, 0.0), 2.5).a;
+    float hy = texture(map, uv + vec2(0.0, texel.y), 2.5).a - texture(map, uv - vec2(0.0, texel.y), 2.5).a;
+    vec3 n = normalize(vec3(-hx * 3.0 * s, -hy * 3.0, 1.0));
+    float diff = clamp((dot(n, uLight) + 0.4) / 1.4, 0.0, 1.0);
+    // de abajo más oscura, de arriba más clara (la luz viene de arriba)
+    float vert = mix(0.9, 1.05, smoothstep(0.05, 0.8, uv.y));
+    // reiluminar según el brillo propio de la foto: lo claro recibe el sol, lo oscuro la
+    // sombra azulada del cielo (como en un cielo real); el detalle de la foto se conserva
+    float l = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float lit = smoothstep(0.0, 0.85, clamp((l - 0.38) / 0.58, 0.0, 1.0));
+    vec3 shadowC = mix(uAmb, uSky, 0.38) * 0.9;
+    vec3 relit = mix(shadowC, uSun, lit) * mix(0.9, 1.06, diff) * vert;
+    vec3 col = mix(t.rgb * 1.08, relit, 0.78);
+    // borde muy fino: algo de luz atravesada (sutil, para no dibujar contornos)
+    col = mix(col, uSun, pow(1.0 - t.a, 3.0) * 0.25);
+    // contraluz: los bordes finos se encienden cuando el sol queda detrás
     float back = max(-uLight.z, 0.0);
-    float rim = pow(1.0 - m.b, 2.2) * back;
-    vec3 light = uAmb * (0.55 + 0.45 * m.g) + uSun * (diff * 0.75 + rim * 1.4);
-    vec3 col = v * light;
+    col += uSun * pow(1.0 - t.a, 2.0) * back * 0.55;
     float f = smoothstep(uFogNear, uFogFar, vDist);
-    // opacidad por distancia: las lejanas pierden fuerza (perspectiva aérea)
-    col *= gain * (1.0 - f * 0.78) * smoothstep(uNear0, uNear1, vDist);
-    gl_FragColor = vec4(col, 1.0);
+    col = mix(col, uSky, f * 0.55);
+    a *= gain * (1.0 - f * 0.35) * smoothstep(uNear0, uNear1, vDist);
+    gl_FragColor = vec4(col, a);
     #include <colorspace_fragment>
-    // tramado de medio nivel: rompe los escalones de 8 bits en los degradados tenues
-    float dn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    gl_FragColor.rgb = max(gl_FragColor.rgb + (dn - 0.5) / 255.0 * step(0.004, v), 0.0);
   }
 `;
 
@@ -221,6 +225,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const G = {
     uSun: { value: new Color() },
     uAmb: { value: new Color() },
+    uSky: { value: new Color() },
     uLight: { value: new Vector3(0.5, 0.6, 0.6).normalize() },
     uFogNear: { value: 160 },
     uFogFar: { value: 620 },
@@ -239,7 +244,8 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
             src(n),
             (t) => {
               t.anisotropy = Math.min(4, aniso);
-              tex[n] = t; // datos (no color): sin conversión sRGB
+              t.colorSpace = SRGBColorSpace;
+              tex[n] = t;
               res();
             },
             undefined,
@@ -272,10 +278,6 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       fragmentShader: FRAG,
       transparent: true,
       depthWrite: false,
-      blending: CustomBlending,
-      blendEquation: AddEquation,
-      blendSrc: OneFactor,
-      blendDst: OneMinusSrcColorFactor,
     });
     const mesh = new Mesh(geo, mat);
     mesh.scale.set(w, h, 1);
@@ -292,30 +294,30 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   for (let i = 0; i < nSea; i++) {
     const z = 30 - Math.pow(r(), 0.8) * 520;
     const spread = 160 * (1 + -z / 380);
-    add(pick(BANKS), (r() * 2 - 1) * spread, -1 + r() * 6, z, (50 + r() * 55) * (1 + -z / 520), r() > 0.5, z > -280, 0.5 + r() * 0.3);
+    add(pick(BANKS), (r() * 2 - 1) * spread, -1 + r() * 6, z, (50 + r() * 55) * (1 + -z / 520), r() > 0.5, z > -280, 0.82 + r() * 0.18);
   }
   // torres de cúmulo que asoman por encima del mar de nubes, a distintas alturas
   const nTow = opt.mobile ? 4 : 6;
   for (let i = 0; i < nTow; i++) {
     const z = -40 - r() * 380;
     const side = i % 2 ? 1 : -1;
-    add(pick(TOWERS), side * (40 + r() * 150) * (1 + -z / 400), 10 + r() * 16, z, (55 + r() * 40) * (1 + -z / 600), r() > 0.5, z > -280, 0.7 + r() * 0.2);
+    add(pick(TOWERS), side * (40 + r() * 150) * (1 + -z / 400), 10 + r() * 16, z, (55 + r() * 40) * (1 + -z / 600), r() > 0.5, z > -280, 0.9 + r() * 0.1);
   }
   const nPuff = opt.mobile ? 12 : 18;
   for (let i = 0; i < nPuff; i++) {
     const z = 20 - r() * 300;
-    add(pick(PUFFS), (r() * 2 - 1) * 95, -4 - r() * 22, z, 18 + r() * 30, r() > 0.5, true, 0.55 + r() * 0.3);
+    add(pick(PUFFS), (r() * 2 - 1) * 95, -4 - r() * 22, z, 18 + r() * 30, r() > 0.5, true, 0.85 + r() * 0.15);
   }
   // velos finos para la sensación de atravesar la nube
   for (let i = 0; i < (opt.mobile ? 4 : 6); i++) {
     const z = -10 - (i / 10) * 120;
-    add(pick(VEILS), (r() * 2 - 1) * 20, -2 - r() * 16, z, 40 + r() * 30, r() > 0.5, true, 0.8);
+    add(pick(VEILS), (r() * 2 - 1) * 20, -2 - r() * 16, z, 40 + r() * 30, r() > 0.5, true, 0.6);
   }
   // el pasillo: nubes grandes justo en la trayectoria, son las que se abren
   const nPath = opt.mobile ? 7 : 10;
   for (let i = 0; i < nPath; i++) {
     const z = 0 - (i / nPath) * 110 - r() * 8;
-    add(pick(PUFFS), (r() * 2 - 1) * 16, -2 - r() * 18, z, 30 + r() * 26, r() > 0.5, true, 0.6 + r() * 0.25);
+    add(pick(PUFFS), (r() * 2 - 1) * 16, -2 - r() * 18, z, 30 + r() * 26, r() > 0.5, true, 0.85 + r() * 0.15);
   }
 
   // titulares planos dentro de la escena
@@ -411,9 +413,10 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     renderer.setClearColor(env.sky);
     G.uSun.value.copy(env.sun);
     G.uAmb.value.copy(env.amb);
+    G.uSky.value.copy(env.sky);
     // de día la luz llega de lado y desde la cámara; al atardecer baja y queda detrás (contraluz)
     const dusk = smooth((q - 0.2) / 0.55);
-    G.uLight.value.set(MathUtils.lerp(0.55, 0.85, dusk), MathUtils.lerp(0.62, 0.12, dusk), MathUtils.lerp(0.55, -0.55, dusk)).normalize();
+    G.uLight.value.set(MathUtils.lerp(0.45, 0.85, dusk), MathUtils.lerp(0.75, 0.12, dusk), MathUtils.lerp(0.5, -0.55, dusk)).normalize();
     const inside = smooth(1 - Math.abs(y + 10) / 16);
     G.uFogNear.value = MathUtils.lerp(150, 20, inside);
     G.uFogFar.value = MathUtils.lerp(620, 170, inside);
