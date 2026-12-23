@@ -22,6 +22,7 @@ const bar = document.querySelector<HTMLElement>('.bar')!;
 const alti = document.querySelector<HTMLElement>('.alti')!;
 const contactEl = document.querySelector<HTMLElement>('#contacto')!;
 let barMode = '';
+let lastY = 0;
 
 // medidas de la página (se recalculan al cambiar el tamaño)
 let heroTop = 0;
@@ -68,6 +69,7 @@ function onFrame({ altitude, sky: hex }: { altitude: number; sky: string }) {
     root.style.setProperty('--fg', fg);
     lastFg = fg;
   }
+  root.style.setProperty('--sky-now', hex);
 }
 
 function update() {
@@ -94,12 +96,20 @@ function update() {
 
   // barra: transparente sobre el cielo; sólida (con el color de la sección) en tierra
   const contactTop = contactEl.getBoundingClientRect().top;
-  const mode = contactTop <= 64 ? 'night' : land >= 1 ? 'paper' : 'sky';
+  const mode = contactTop <= 64 ? 'night' : land >= 1 ? 'paper' : y > 40 ? 'float' : 'sky';
   if (mode !== barMode) {
     bar.dataset.mode = mode;
     barMode = mode;
   }
-  alti.style.opacity = String(1 - clamp((y - groundTop) / 240));
+  // la barra se aparta al bajar y vuelve al subir (pasada la portada)
+  const down = y > lastY + 2;
+  const up = y < lastY - 2;
+  if (y > heroTop + heroLen * 0.95 && down) bar.classList.add('is-away');
+  else if (up || y < heroTop + heroLen * 0.95) bar.classList.remove('is-away');
+  lastY = y;
+  // en móvil el altímetro solo acompaña el descenso de la portada
+  const altiOut = mobile ? clamp((y - (heroTop + heroLen * 0.9)) / 200) : clamp((y - groundTop) / 240);
+  alti.style.opacity = String(1 - altiOut);
 
   // sin WebGL el altímetro también baja con el scroll
   if (!sky) onFrame({ altitude: 10000 * (1 - clamp(y / Math.max(1, groundTop))), sky: '#1F4FA8' });

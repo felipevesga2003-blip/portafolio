@@ -12,9 +12,6 @@ import { projects, img, altText, statusLabel } from '../../data/projects';
 import { chapterTheme } from '../../manual/chapters';
 import { cieloCopy, creditsHref } from '../../cielo/copy';
 import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
-import wispA from '../../assets/cielo/n77-2.webp';
-import wispB from '../../assets/cielo/n73-3.webp';
-import wispC from '../../assets/cielo/n71-2.webp';
 import maskLanding from '../../assets/cielo/mask-landing.webp';
 
 export function getStaticPaths() {
@@ -83,10 +80,6 @@ const k = cieloCopy[lang];
             );
           })}
         </ol>
-        <!-- nubes reales que cruzan por delante de las tarjetas planas -->
-        <img class="wisp wisp--a" data-wisp="1.55" src={wispA.src} width={wispA.width} height={wispA.height} alt="" />
-        <img class="wisp wisp--b" data-wisp="2.1" src={wispB.src} width={wispB.width} height={wispB.height} alt="" />
-        <img class="wisp wisp--c" data-wisp="1.8" src={wispC.src} width={wispC.width} height={wispC.height} alt="" />
       </div>
     </section>
 
@@ -172,8 +165,17 @@ const k = cieloCopy[lang];
     background: var(--navy);
     color: var(--paper);
   }
+  .bar[data-mode='float'] {
+    background: var(--sky-now, transparent);
+  }
   .bar {
-    transition: color 300ms var(--ease-out), background-color 300ms var(--ease-out);
+    transition: color 300ms var(--ease-out), background-color 300ms var(--ease-out), translate 260ms var(--ease-out);
+  }
+  .bar:global(.is-away) {
+    translate: 0 -100%;
+  }
+  .bar:focus-within {
+    translate: 0 0;
   }
   .bar a {
     text-decoration: none;
@@ -332,6 +334,7 @@ const k = cieloCopy[lang];
     overflow: hidden;
     display: grid;
     grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding-top: clamp(80px, 11vh, 120px);
   }
   .work__head {
@@ -413,29 +416,6 @@ const k = cieloCopy[lang];
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .wisp {
-    position: absolute;
-    z-index: 3;
-    pointer-events: none;
-    will-change: transform;
-    user-select: none;
-  }
-  .wisp--a {
-    width: 62vw;
-    left: 70vw;
-    top: 52vh;
-  }
-  .wisp--b {
-    width: 40vw;
-    left: 150vw;
-    top: 18vh;
-  }
-  .wisp--c {
-    width: 70vw;
-    left: 240vw;
-    top: 46vh;
-  }
-
   /* ── En tierra ── */
   .ground,
   .contact {
