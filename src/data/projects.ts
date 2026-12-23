@@ -327,13 +327,34 @@ export const categoryLabel: Record<Category, string> = {
 /** Otros trabajos publicados en Behance que no tienen ficha propia. */
 export const behanceExtra = [{ title: 'Logofolio', url: 'https://www.behance.net/gallery/123686957/Logofolio' }];
 
-/** SVG de marca en línea (para animar la construcción y recolorear con CSS). */
+/** SVG de marca en línea (para animar la construcción y recolorear con CSS).
+ *  Los estilos internos (.cls-1…) se pasan a atributos para que no choquen entre SVG. */
 const brandSvgs = import.meta.glob<string>('/src/assets/brands/*/*.svg', { eager: true, query: '?raw', import: 'default' });
 export function brandSvg(dir: string, file: string): string {
-  const s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
+  let s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
   if (!s) throw new Error(`Falta el SVG de marca ${dir}/${file}`);
-  // sin declaración XML ni tamaño fijo: el contenedor decide la escala
-  return s.replace(/<\?xml[^>]*>/, '').replace(/<svg([^>]*?)\s(width|height)="[^"]*"/g, '<svg$1').replace(/<svg([^>]*?)\s(width|height)="[^"]*"/g, '<svg$1');
+  const rules: Record<string, string> = {};
+  for (const m of s.matchAll(/\.([\w-]+)\s*\{([^}]*)\}/g)) rules[m[1]] = m[2].replace(/\s+/g, ' ').trim();
+  s = s
+    .replace(/<\?xml[^>]*>/, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<defs>\s*<\/defs>/g, '')
+    .replace(/\sclass="([^"]+)"/g, (_, cls: string) => {
+      const st = cls.split(/\s+/).map((c) => rules[c] ?? '').filter(Boolean).join(';');
+      return st ? ` style="${st}"` : '';
+    })
+    .replace(/\s(id|data-name)="[^"]*"/g, '')
+    .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1')
+    .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1');
+  return s.trim();
+}
+
+/** viewBox [x, y, w, h] del SVG de marca. */
+export function brandViewBox(dir: string, file: string): [number, number, number, number] {
+  const m = brandSvg(dir, file).match(/viewBox="([^"]+)"/);
+  if (!m) throw new Error(`Sin viewBox: ${dir}/${file}`);
+  const v = m[1].trim().split(/[\s,]+/).map(Number);
+  return [v[0], v[1], v[2], v[3]];
 }
 
 export const statusLabel: Record<Status, T> = {

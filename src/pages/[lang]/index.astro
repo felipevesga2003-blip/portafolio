@@ -1,25 +1,391 @@
 ---
-/* Base sin dirección visual: estructura y contenido. Cada dirección reemplaza esta página. */
+/* Dirección «El manual de marca» · portada e índice */
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource/fragment-mono/latin-400.css';
+import '../../styles/manual.css';
 import Base from '../../layouts/Base.astro';
+import Plate from '../../components/manual/Plate.astro';
 import { ui, contact } from '../../data/i18n';
-import { projects, statusLabel } from '../../data/projects';
-import { LANGS, projectHref, type Lang } from '../../lib/paths';
+import { projects } from '../../data/projects';
+import { chapterTheme, manualCopy } from '../../manual/chapters';
+import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
 
 export function getStaticPaths() {
   return LANGS.map((lang) => ({ params: { lang } }));
 }
 const lang = Astro.params.lang as Lang;
 const t = ui[lang];
+const c = manualCopy[lang];
+const statusShort: Record<string, Record<Lang, string>> = {
+  client: { es: 'Cliente real', en: 'Real client' },
+  academic: { es: 'Académico', en: 'Academic' },
+  personal: { es: 'Personal', en: 'Personal' },
+};
 ---
 
-<Base lang={lang} path="/">
-  <main id="main">
-    <h1>{t.name}</h1>
-    <p>{t.role}</p>
-    <p>{t.statement}</p>
-    <h2>{t.nav.work}</h2>
-    <ul>{projects.map((p) => <li><a href={projectHref(lang, p.slug)}>{p.title}</a> · {statusLabel[p.status][lang]}</li>)}</ul>
-    <h2>{t.contactTitle}</h2>
-    <p><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
-  </main>
+<Base lang={lang} path="/" bodyClass="manual">
+  <div class="spread" data-spread>
+    <section class="paper" aria-label={t.name}>
+      <header class="masthead">
+        <a class="masthead__name" href={href(`/${lang}/`)}>{t.name}</a>
+        <nav class="masthead__nav" aria-label={lang === 'es' ? 'Principal' : 'Main'}>
+          <a href="#indice">{t.nav.work}</a>
+          <a href="#sobre">{t.nav.about}</a>
+          <a href="#contacto">{t.nav.contact}</a>
+          <a class="masthead__lang" href={href(`/${otherLang(lang)}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
+        </nav>
+      </header>
+
+      <div class="cover" id="main">
+        <h1>{c.h1}</h1>
+        <p class="cover__lede">{c.lede}</p>
+      </div>
+
+      <nav class="index" id="indice" aria-label={c.indexLabel}>
+        <ol>
+          {projects.map((p, i) => (
+            <li>
+              <a class:list={['entry', { 'is-active': i === 0 }]} href={projectHref(lang, p.slug)} data-slug={p.slug} style={`--chip:${chapterTheme[p.slug].bg}`}>
+                <span class="entry__chip" aria-hidden="true"></span>
+                <span class="entry__name">{p.title}</span>
+                <span class="entry__meta mono">{chapterTheme[p.slug].kind[lang]} · {statusShort[p.status][lang]}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </section>
+
+    <section class="plates" aria-label={lang === 'es' ? 'Vista del capítulo' : 'Chapter preview'} data-plates>
+      {projects.map((p, i) => <Plate project={p} lang={lang} active={i === 0} />)}
+      <a class="write" href={`mailto:${contact.email}`}>{c.write}</a>
+    </section>
+
+    <nav class="tabs" aria-hidden="true">
+      {projects.map((p, i) => (
+        <a class:list={['tab', { 'is-active': i === 0 }]} href={projectHref(lang, p.slug)} data-slug={p.slug} style={`--chip:${chapterTheme[p.slug].bg}`} tabindex="-1">
+          <span>{p.title}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
+
+  <section class="colophon" id="sobre" aria-labelledby="sobre-h">
+    <div class="colophon__grid">
+      <h2 id="sobre-h">{t.approachTitle}</h2>
+      <div class="colophon__text">
+        <p class="colophon__lead">{t.statement}</p>
+        {t.approach.map((para) => <p>{para}</p>)}
+        <p class="colophon__bio">{t.bio}</p>
+      </div>
+    </div>
+    <div class="colophon__grid" id="contacto">
+      <h2>{t.contactTitle}</h2>
+      <div class="contact">
+        <p class="contact__lead">{t.contactLead}</p>
+        <ul class="contact__list">
+          <li><button type="button" class="contact__mail" data-copy={contact.email} data-copied={t.copied}>{contact.email}</button></li>
+          <li><a href={contact.whatsapp} rel="noopener">WhatsApp · {contact.phone}</a></li>
+          <li><a href={contact.behanceHref} target="_blank" rel="noopener">{contact.behance}</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
 </Base>
+
+<script>
+  import '../../scripts/manual-home.ts';
+</script>
+
+<style>
+  .spread {
+    display: grid;
+    grid-template-columns: minmax(0, 48fr) minmax(0, 52fr) auto;
+    min-height: 100svh;
+  }
+
+  /* ── Papel, con su retícula de 6 columnas como capa de medida ── */
+  .paper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(18px, 2.2vw, 32px) var(--gutter) clamp(22px, 2.6vw, 36px);
+    background: var(--paper);
+  }
+  .paper::before {
+    content: '';
+    position: absolute;
+    inset: 0 var(--gutter);
+    background: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px calc(100% / 6));
+    box-shadow: inset -1px 0 0 var(--grid);
+    pointer-events: none;
+  }
+  .masthead,
+  .cover,
+  .index {
+    position: relative;
+  }
+  .masthead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9375rem;
+  }
+  .masthead__name {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .masthead__nav {
+    display: flex;
+    gap: clamp(0.9rem, 1.6vw, 1.6rem);
+  }
+  .masthead__nav a {
+    text-decoration: none;
+    color: var(--ink-2);
+  }
+  .masthead__nav a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .masthead__lang {
+    font-family: var(--f-mono);
+    font-size: 0.8125rem;
+  }
+
+  .cover {
+    margin-top: auto;
+    padding-top: clamp(2.5rem, 7vh, 6rem);
+  }
+  .cover h1 {
+    margin: 0;
+    max-width: 12ch;
+    font-size: clamp(2.6rem, 4.9vw, 5.4rem);
+    font-weight: 800;
+    line-height: 0.97;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .cover__lede {
+    margin: 1.4rem 0 0;
+    max-width: 44ch;
+    color: var(--ink-2);
+    font-size: clamp(1.02rem, 0.95rem + 0.25vw, 1.2rem);
+    line-height: 1.45;
+  }
+
+  /* ── Índice ── */
+  .index {
+    margin-top: clamp(1.8rem, 4vh, 3rem);
+  }
+  .index ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(100% / 12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--rule);
+  }
+  .entry {
+    display: grid;
+    grid-template-columns: 14px 1fr;
+    column-gap: 10px;
+    padding: 0.62rem 0 0.58rem;
+    border-bottom: 1px solid var(--rule);
+    text-decoration: none;
+  }
+  .entry__chip {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--chip);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+    transition: scale 160ms var(--ease-out);
+  }
+  .entry__name {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+  .entry__meta {
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .entry.is-active .entry__chip {
+    scale: 1.3;
+  }
+  .entry.is-active .entry__name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
+  }
+
+  /* ── Láminas ── */
+  .plates {
+    position: relative;
+    overflow: hidden;
+    min-height: 560px;
+  }
+  .write {
+    position: absolute;
+    top: clamp(14px, 1.8vw, 26px);
+    right: clamp(20px, 3vw, 44px);
+    z-index: 5;
+    padding: 0.5em 0.95em;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    text-decoration: none;
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.35);
+    transition: translate 160ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .write:hover {
+      translate: 0 -2px;
+    }
+  }
+  .plates :global(.plate__head) {
+    padding-right: 10.5rem;
+  }
+
+  /* ── Pestañas del canto ── */
+  .tabs {
+    display: flex;
+    flex-direction: column;
+    width: 22px;
+    background: var(--paper);
+  }
+  .tab {
+    flex: 1;
+    position: relative;
+    background: var(--chip);
+    border-left: 1px solid rgb(0 0 0 / 0.08);
+    transition: flex-grow 220ms var(--ease-out);
+  }
+  .tab span {
+    position: absolute;
+    right: calc(100% + 8px);
+    top: 50%;
+    translate: 6px -50%;
+    padding: 4px 8px;
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms var(--ease-out), translate 140ms var(--ease-out);
+  }
+  .tab.is-active {
+    flex-grow: 2.4;
+  }
+  @media (hover: hover) {
+    .tab:hover span {
+      opacity: 1;
+      translate: 0 -50%;
+    }
+  }
+
+  /* ── Colofón ── */
+  .colophon {
+    padding: clamp(4rem, 10vw, 9rem) var(--gutter) clamp(3rem, 7vw, 6rem);
+    border-top: 1px solid var(--rule);
+  }
+  .colophon__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 2rem clamp(2rem, 6vw, 6rem);
+    max-width: 1320px;
+  }
+  .colophon__grid + .colophon__grid {
+    margin-top: clamp(3.5rem, 8vw, 7rem);
+  }
+  .colophon h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .colophon__text p {
+    margin: 0 0 1em;
+    max-width: 62ch;
+    color: var(--ink-2);
+  }
+  .colophon__text .colophon__lead {
+    color: var(--ink);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+    max-width: 30ch;
+  }
+  .colophon__bio {
+    font-size: 0.9375rem;
+  }
+  .contact__lead {
+    margin: 0;
+    max-width: 26ch;
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .contact__list {
+    margin: 1.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 1.125rem;
+  }
+  .contact__mail {
+    all: unset;
+    cursor: copy;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .contact__mail:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* ── Teléfono y tableta ── */
+  @media (max-width: 900px) {
+    .spread {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+    .cover {
+      margin-top: 2.5rem;
+      padding-top: 0;
+    }
+    .index ol {
+      grid-template-columns: 1fr;
+    }
+    .paper::before {
+      background: repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px calc(100% / 4));
+    }
+    .plates {
+      height: min(118vw, 640px);
+      min-height: 0;
+    }
+    .tabs {
+      display: none;
+    }
+    .colophon__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

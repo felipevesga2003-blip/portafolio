@@ -1,5 +1,8 @@
 ---
-/* Base sin dirección visual: estructura y contenido de un proyecto. */
+/* Manual de marca · capítulo (provisional hasta la fase 3) */
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@fontsource/fragment-mono/latin-400.css';
+import '../../styles/manual.css';
 import Base from '../../layouts/Base.astro';
 import Picture from '../../components/Picture.astro';
 import { ui } from '../../data/i18n';
@@ -16,7 +19,7 @@ const t = ui[lang];
 ---
 
 <Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]}>
-  <main id="main">
+  <main id="main" style="padding:var(--gutter);max-width:1100px">
     <p><a href={homeHref(lang)}>{t.back}</a></p>
     <h1>{p.title}</h1>
     <p>{statusLabel[p.status][lang]} · {p.services.map((s) => s[lang]).join(', ')}</p>
