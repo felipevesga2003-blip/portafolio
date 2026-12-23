@@ -121,3 +121,30 @@ html::after {
     display: none;
   }
 }
+
+/* Scroll: sin la barra del navegador; en su lugar, una línea delgada y recta pegada al borde */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+.scrollthumb {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 2147483646;
+  width: 3px;
+  color: var(--ink, #10182b);
+  background: currentColor;
+  pointer-events: none;
+  opacity: 0.32;
+  transition: opacity 400ms cubic-bezier(0.23, 1, 0.32, 1), color 400ms cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+}
+.scrollthumb.is-active {
+  opacity: 0.6;
+}
+.scrollthumb.is-hidden {
+  display: none;
+}
