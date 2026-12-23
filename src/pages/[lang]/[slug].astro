@@ -151,24 +151,26 @@ const onSwatch = (hex: string) => {
       </section>
     )}
 
-    <!-- Aplicaciones: una imagen grande a la vez; la siguiente se descubre desde abajo como
-         una lámina y la anterior retrocede (pila) -->
+    <!-- Aplicaciones: galería manual, una imagen grande a la vez; la siguiente se descubre
+         desde abajo como una lámina y la anterior retrocede -->
     {mocks.length > 1 && (
-      <section class="stack" aria-labelledby="h-mocks" data-stack style={`--n:${mocks.length}`}>
-        <div class="stack__stick">
-          <div class="stack__head">
-            <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
-            <p class="stack__count" aria-hidden="true"><span data-stack-i>1</span> / {mocks.length}</p>
+      <section class="stack" aria-labelledby="h-mocks" data-stack>
+        <div class="stack__head">
+          <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
+          <div class="stack__nav">
+            <p class="stack__count" aria-live="polite"><span data-stack-i>1</span> / {mocks.length}</p>
+            <button type="button" class="stack__btn" data-stack-prev aria-label={k.prevImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+            <button type="button" class="stack__btn" data-stack-next aria-label={k.nextImg}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
           </div>
-          <div class="stack__stage">
-            {mocks.map((key, n) => (
-              <figure class="stack__item" style={`z-index:${n + 1}`}>
-                <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 92vw, 70vw" />
-              </figure>
-            ))}
-          </div>
-          <p class="stack__cap" data-stack-cap aria-live="polite">{altText(p, mocks[0], lang)}</p>
         </div>
+        <div class="stack__stage" tabindex="0" data-stack-stage aria-label={k.mockups}>
+          {mocks.map((key, n) => (
+            <figure class:list={['stack__item', n === 0 ? 'is-current' : 'is-next']} style={`z-index:${n + 1}`} aria-hidden={n === 0 ? undefined : 'true'}>
+              <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 92vw, 70vw" />
+            </figure>
+          ))}
+        </div>
+        <p class="stack__cap" data-stack-cap>{altText(p, mocks[0], lang)}</p>
       </section>
     )}
 
@@ -477,37 +479,73 @@ const onSwatch = (hex: string) => {
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── Aplicaciones: pila de imágenes ── */
+  /* ── Aplicaciones: galería manual ── */
   .stack {
-    position: relative;
-    height: calc(100svh + (var(--n) - 1) * 65svh);
-    border-top: 1px solid rgb(16 24 43 / 0.1);
-  }
-  .stack__stick {
-    position: sticky;
-    top: 0;
-    height: 100svh;
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    gap: clamp(14px, 2.4vh, 28px);
-    padding: clamp(84px, 11vh, 112px) var(--gutter) clamp(24px, 4vh, 44px);
+    gap: clamp(16px, 2.6vh, 30px);
+    padding: clamp(4rem, 9vw, 7rem) var(--gutter);
+    border-top: 1px solid rgb(16 24 43 / 0.1);
   }
   .stack__head {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
+    gap: 1rem;
+  }
+  .stack__nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .stack__count {
-    margin: 0;
+    margin: 0 10px 0 0;
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
+  }
+  .stack__btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgb(16 24 43 / 0.18);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-out), scale 120ms var(--ease-out), opacity 160ms var(--ease-out);
+  }
+  .stack__btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  @media (hover: hover) {
+    .stack__btn:hover:not(:disabled) {
+      border-color: var(--ink);
+    }
+  }
+  .stack__btn:active:not(:disabled) {
+    scale: 0.94;
+  }
+  .stack__btn:disabled {
+    opacity: 0.3;
+    cursor: default;
   }
   .stack__stage {
     position: relative;
     justify-self: center;
-    align-self: center;
-    width: min(100%, 1180px, calc((100svh - 250px) * 1.6));
+    width: min(100%, 1180px, calc((100svh - 230px) * 1.6));
     aspect-ratio: 16 / 10;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .stack__stage:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+    border-radius: 16px;
   }
   .stack__item {
     position: absolute;
@@ -515,19 +553,40 @@ const onSwatch = (hex: string) => {
     margin: 0;
     border-radius: 14px;
     overflow: hidden;
-    background: var(--paper-2, #e9e8e3);
+    background: #e9e8e3;
     transform-origin: 50% 0;
-    will-change: transform, clip-path;
+    transition: clip-path 720ms var(--ease-out), transform 720ms var(--ease-out), filter 720ms var(--ease-out), opacity 400ms var(--ease-out);
   }
   .stack__item :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+  }
+  .stack__item:global(.is-current) {
+    clip-path: inset(0 0 0 0 round 14px);
+  }
+  .stack__item:global(.is-next) {
+    clip-path: inset(100% 0 0 0 round 14px);
+    transform: translate3d(0, 8%, 0);
+  }
+  .stack__item:global(.is-past) {
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: scale(0.93);
+    filter: brightness(0.62);
+  }
+  .stack__item:global(.is-gone) {
+    clip-path: inset(0 0 0 0 round 14px);
+    transform: scale(0.88);
+    filter: brightness(0.4);
+    opacity: 0;
   }
   .stack__cap {
     justify-self: center;
     margin: 0;
     max-width: 60ch;
+    min-height: 1.5em;
     text-align: center;
     color: var(--ink-2);
     font-size: 0.9375rem;

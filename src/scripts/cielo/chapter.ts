@@ -14,12 +14,6 @@ const drift = [...document.querySelectorAll<HTMLElement>('[data-drift]')];
 const zooms = [...document.querySelectorAll<HTMLElement>('[data-zoom]')];
 const wordsBox = document.querySelector<HTMLElement>('[data-words]');
 const words = wordsBox ? [...wordsBox.querySelectorAll<HTMLElement>('.w')] : [];
-const stack = document.querySelector<HTMLElement>('[data-stack]');
-const layers = stack ? [...stack.querySelectorAll<HTMLElement>('.stack__item')] : [];
-const stackI = document.querySelector<HTMLElement>('[data-stack-i]');
-const stackCap = document.querySelector<HTMLElement>('[data-stack-cap]');
-const caps = layers.map((f) => f.querySelector('img')?.alt ?? '');
-const ease = (x: number) => 1 - Math.pow(1 - x, 3);
 const next = document.querySelector<HTMLElement>('[data-next]');
 
 let lastY = 0;
@@ -54,25 +48,6 @@ function update() {
     if (n !== lit) {
       words.forEach((w, i) => w.classList.toggle('is-on', i < n));
       lit = n;
-    }
-  }
-
-  // pila: la siguiente imagen se descubre desde abajo; las anteriores retroceden
-  if (stack && layers.length) {
-    const r = stack.getBoundingClientRect();
-    const t = clamp(-r.top / Math.max(1, r.height - vh)) * (layers.length - 1);
-    layers.forEach((el, i) => {
-      const reveal = i === 0 ? 1 : ease(clamp(t - i + 1));
-      const behind = clamp(t - i);
-      el.style.clipPath = `inset(${((1 - reveal) * 100).toFixed(2)}% 0 0 0 round 14px)`;
-      el.style.transform = `translate3d(0,${((1 - reveal) * 8).toFixed(2)}%,0) scale(${(1 - behind * 0.07).toFixed(4)})`;
-      el.style.filter = behind > 0 ? `brightness(${(1 - behind * 0.35).toFixed(3)})` : '';
-    });
-    const now = Math.min(layers.length - 1, Math.round(t));
-    if (now !== current) {
-      if (stackI) stackI.textContent = String(now + 1);
-      if (stackCap) stackCap.textContent = caps[now];
-      current = now;
     }
   }
 
@@ -133,3 +108,60 @@ document.querySelectorAll<HTMLButtonElement>('[data-hex]').forEach((b) =>
     timer = setTimeout(() => toast.classList.remove('is-on'), 1600);
   }),
 );
+
+// galería manual de aplicaciones: flechas, arrastre/deslizar y teclado
+const stack = document.querySelector<HTMLElement>('[data-stack]');
+if (stack) {
+  const layers = [...stack.querySelectorAll<HTMLElement>('.stack__item')];
+  const caps = layers.map((f) => f.querySelector('img')?.alt ?? '');
+  const prevB = stack.querySelector<HTMLButtonElement>('[data-stack-prev]')!;
+  const nextB = stack.querySelector<HTMLButtonElement>('[data-stack-next]')!;
+  const iEl = stack.querySelector<HTMLElement>('[data-stack-i]')!;
+  const capEl = stack.querySelector<HTMLElement>('[data-stack-cap]')!;
+  const stage = stack.querySelector<HTMLElement>('[data-stack-stage]')!;
+  let idx = 0;
+  const go = (n: number) => {
+    idx = Math.max(0, Math.min(layers.length - 1, n));
+    layers.forEach((el, i) => {
+      el.classList.toggle('is-current', i === idx);
+      el.classList.toggle('is-next', i > idx);
+      el.classList.toggle('is-past', i === idx - 1);
+      el.classList.toggle('is-gone', i < idx - 1);
+      if (i === idx) el.removeAttribute('aria-hidden');
+      else el.setAttribute('aria-hidden', 'true');
+    });
+    iEl.textContent = String(idx + 1);
+    capEl.textContent = caps[idx];
+    prevB.disabled = idx === 0;
+    nextB.disabled = idx === layers.length - 1;
+  };
+  prevB.addEventListener('click', () => go(idx - 1));
+  nextB.addEventListener('click', () => go(idx + 1));
+  stage.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      go(idx + 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      go(idx - 1);
+    }
+  });
+  // deslizar (táctil) o arrastrar (ratón): un gesto claro hacia un lado
+  let x0 = 0;
+  let y0 = 0;
+  let down = false;
+  stage.addEventListener('pointerdown', (e) => {
+    down = true;
+    x0 = e.clientX;
+    y0 = e.clientY;
+  });
+  addEventListener('pointerup', (e) => {
+    if (!down) return;
+    down = false;
+    const dx = e.clientX - x0;
+    const dy = e.clientY - y0;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+  });
+  stage.addEventListener('dragstart', (e) => e.preventDefault());
+  go(0);
+}

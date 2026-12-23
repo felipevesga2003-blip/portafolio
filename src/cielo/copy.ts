@@ -33,6 +33,8 @@ export const cieloCopy = {
     dragHint: 'Desliza',
     next: 'Siguiente proyecto',
     prev: 'Anterior',
+    prevImg: 'Imagen anterior',
+    nextImg: 'Imagen siguiente',
   },
   en: {
     line1: 'Ideas start in the air.',
@@ -65,6 +67,8 @@ export const cieloCopy = {
     dragHint: 'Swipe',
     next: 'Next project',
     prev: 'Previous',
+    prevImg: 'Previous image',
+    nextImg: 'Next image',
   },
 } satisfies Record<Lang, Record<string, string>>;
 
