@@ -7,7 +7,7 @@ export function initScrollbar(colorFrom?: HTMLElement | null) {
   el.setAttribute('aria-hidden', 'true');
   document.body.append(el);
 
-  const INSET = 14; // deja libres las esquinas redondeadas de la pantalla
+  const INSET = 20; // deja libres las esquinas redondeadas de la pantalla
   let idle: ReturnType<typeof setTimeout> | undefined;
   let lastY = -1;
 

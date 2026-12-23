@@ -103,17 +103,17 @@ button {
 /* Esquinas de pantalla: cuatro cuartos de círculo negros fijos dan la sensación de que la
    pantalla tiene esquinas redondeadas. No reciben clics y quedan sobre todo. */
 html::after {
-  --r: 14px;
+  --r: 20px;
   content: '';
   position: fixed;
   inset: 0;
   z-index: 2147483647;
   pointer-events: none;
   background:
-    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) top left / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 0.5px), #000 var(--r)) top right / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) bottom left / var(--r) var(--r) no-repeat,
-    radial-gradient(circle at 0 0, transparent calc(var(--r) - 0.5px), #000 var(--r)) bottom right / var(--r) var(--r) no-repeat;
+    radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) top left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) top right / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 100% 0, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) bottom left / var(--r) var(--r) no-repeat,
+    radial-gradient(circle at 0 0, transparent calc(var(--r) - 1.25px), #000 calc(var(--r) + 0.25px)) bottom right / var(--r) var(--r) no-repeat;
 }
 @media (max-width: 900px) {
   html::after {
