@@ -14,28 +14,12 @@ const drift = [...document.querySelectorAll<HTMLElement>('[data-drift]')];
 const zooms = [...document.querySelectorAll<HTMLElement>('[data-zoom]')];
 const wordsBox = document.querySelector<HTMLElement>('[data-words]');
 const words = wordsBox ? [...wordsBox.querySelectorAll<HTMLElement>('.w')] : [];
-const reel = document.querySelector<HTMLElement>('[data-reel]');
-const drum = document.querySelector<HTMLElement>('[data-drum]');
-const ring = document.querySelector<HTMLElement>('[data-ring]');
-const items = ring ? [...ring.children].map((li) => li as HTMLElement) : [];
-const reelI = document.querySelector<HTMLElement>('[data-reel-i]');
-const reelCap = document.querySelector<HTMLElement>('[data-reel-cap]');
-const caps = items.map((li) => li.querySelector('img')?.alt ?? '');
-// geometría del tambor: cada mockup en su cara, radio según su ancho
-const N = items.length;
-const step = N ? 360 / N : 0;
-let radius = 0;
-function layoutDrum() {
-  if (!drum || !ring || !N) return;
-  const W = drum.clientWidth;
-  const H = drum.clientHeight;
-  const portrait = W / H < 1;
-  const w = portrait ? W * 0.64 : Math.min(W * 0.44, H * 0.7 * 1.5);
-  const h = portrait ? w * 1.15 : w / 1.5;
-  ring.style.setProperty('--w', `${w}px`);
-  ring.style.setProperty('--h', `${h}px`);
-  radius = (w / 2 / Math.tan(Math.PI / Math.max(N, 4))) * 1.08 + w * 0.06;
-}
+const stack = document.querySelector<HTMLElement>('[data-stack]');
+const layers = stack ? [...stack.querySelectorAll<HTMLElement>('.stack__item')] : [];
+const stackI = document.querySelector<HTMLElement>('[data-stack-i]');
+const stackCap = document.querySelector<HTMLElement>('[data-stack-cap]');
+const caps = layers.map((f) => f.querySelector('img')?.alt ?? '');
+const ease = (x: number) => 1 - Math.pow(1 - x, 3);
 const next = document.querySelector<HTMLElement>('[data-next]');
 
 let lastY = 0;
@@ -73,32 +57,22 @@ function update() {
     }
   }
 
-  // ventanilla: el tambor gira con el scroll; el mockup de frente queda nítido, los demás
-  // se alejan en escorzo, se atenúan y se desenfocan
-  if (reel && ring && N) {
-    const r = reel.getBoundingClientRect();
-    const p = clamp(-r.top / Math.max(1, r.height - vh));
-    const rot = -p * (N - 1) * step;
-    ring.style.transform = `translate3d(0,0,${-radius}px) rotateY(${rot}deg)`;
-    let best = 0;
-    let bestA = 999;
-    items.forEach((li, i) => {
-      let a = (i * step + rot) % 360;
-      if (a > 180) a -= 360;
-      if (a < -180) a += 360;
-      const e = clamp(Math.abs(a) / 70);
-      li.style.transform = `rotateY(${i * step}deg) translate3d(0,0,${radius}px)`;
-      li.style.opacity = (1 - e * 0.75).toFixed(3);
-      li.style.filter = `blur(${(e * 6).toFixed(2)}px) brightness(${(1 - e * 0.25).toFixed(3)})`;
-      if (Math.abs(a) < bestA) {
-        bestA = Math.abs(a);
-        best = i;
-      }
+  // pila: la siguiente imagen se descubre desde abajo; las anteriores retroceden
+  if (stack && layers.length) {
+    const r = stack.getBoundingClientRect();
+    const t = clamp(-r.top / Math.max(1, r.height - vh)) * (layers.length - 1);
+    layers.forEach((el, i) => {
+      const reveal = i === 0 ? 1 : ease(clamp(t - i + 1));
+      const behind = clamp(t - i);
+      el.style.clipPath = `inset(${((1 - reveal) * 100).toFixed(2)}% 0 0 0 round 14px)`;
+      el.style.transform = `translate3d(0,${((1 - reveal) * 8).toFixed(2)}%,0) scale(${(1 - behind * 0.07).toFixed(4)})`;
+      el.style.filter = behind > 0 ? `brightness(${(1 - behind * 0.35).toFixed(3)})` : '';
     });
-    if (best !== current) {
-      if (reelI) reelI.textContent = String(best + 1);
-      if (reelCap) reelCap.textContent = caps[best];
-      current = best;
+    const now = Math.min(layers.length - 1, Math.round(t));
+    if (now !== current) {
+      if (stackI) stackI.textContent = String(now + 1);
+      if (stackCap) stackCap.textContent = caps[now];
+      current = now;
     }
   }
 
@@ -123,12 +97,8 @@ if (!reduce) {
   words.forEach((w) => w.classList.add('is-on'));
 }
 addEventListener('scroll', () => !lenis && update(), { passive: true });
-addEventListener('resize', () => {
-  layoutDrum();
-  update();
-});
+addEventListener('resize', update);
 wide.addEventListener('change', update);
-layoutDrum();
 update();
 
 // entradas por vista: muestras de color en cascada y medidas del logo que se dibujan

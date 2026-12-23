@@ -151,29 +151,23 @@ const onSwatch = (hex: string) => {
       </section>
     )}
 
-    <!-- Aplicaciones vistas por la ventanilla: un tambor 3D de mockups que gira con el scroll -->
-    {mocks.length > 2 && (
-      <section class="reel" aria-labelledby="h-mocks" data-reel style={`--n:${mocks.length}`}>
-        <div class="reel__stick">
-          <h2 class="sec__h reel__h" id="h-mocks">{k.mockups}</h2>
-          <div class="porthole">
-            <div class="porthole__glass">
-              <div class="drum" data-drum>
-                <ol class="drum__ring" data-ring>
-                  {mocks.map((key) => (
-                    <li class="drum__item">
-                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 62vw, 30vw" />
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <span class="porthole__shine" aria-hidden="true"></span>
-            </div>
+    <!-- Aplicaciones: una imagen grande a la vez; la siguiente se descubre desde abajo como
+         una lámina y la anterior retrocede (pila) -->
+    {mocks.length > 1 && (
+      <section class="stack" aria-labelledby="h-mocks" data-stack style={`--n:${mocks.length}`}>
+        <div class="stack__stick">
+          <div class="stack__head">
+            <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
+            <p class="stack__count" aria-hidden="true"><span data-stack-i>1</span> / {mocks.length}</p>
           </div>
-          <div class="reel__foot">
-            <p class="reel__cap" data-reel-cap aria-live="polite">{altText(p, mocks[0], lang)}</p>
-            <p class="reel__count" aria-hidden="true"><span data-reel-i>1</span> {k.of} {mocks.length}</p>
+          <div class="stack__stage">
+            {mocks.map((key, n) => (
+              <figure class="stack__item" style={`z-index:${n + 1}`}>
+                <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 92vw, 70vw" />
+              </figure>
+            ))}
           </div>
+          <p class="stack__cap" data-stack-cap aria-live="polite">{altText(p, mocks[0], lang)}</p>
         </div>
       </section>
     )}
@@ -483,106 +477,60 @@ const onSwatch = (hex: string) => {
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── Aplicaciones por la ventanilla ── */
-  .reel {
+  /* ── Aplicaciones: pila de imágenes ── */
+  .stack {
     position: relative;
-    height: calc(100svh + var(--n) * 30svh);
-    background: var(--ink);
-    color: var(--paper);
+    height: calc(100svh + (var(--n) - 1) * 65svh);
+    border-top: 1px solid rgb(16 24 43 / 0.1);
   }
-  .reel__stick {
+  .stack__stick {
     position: sticky;
     top: 0;
     height: 100svh;
     display: grid;
     grid-template-rows: auto 1fr auto;
-    justify-items: center;
-    gap: clamp(12px, 2vh, 24px);
-    padding: clamp(76px, 10vh, 104px) var(--gutter) clamp(22px, 4vh, 40px);
-    overflow: hidden;
+    gap: clamp(14px, 2.4vh, 28px);
+    padding: clamp(84px, 11vh, 112px) var(--gutter) clamp(24px, 4vh, 44px);
   }
-  .reel__h {
-    justify-self: start;
+  .stack__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
   }
-  /* la ventanilla: marco plano color papel, cristal con el color de la marca */
-  .porthole {
-    align-self: center;
-    width: min(84vw, 1060px, calc((100svh - 260px) * 1.6));
-    aspect-ratio: 16 / 10;
-    padding: clamp(10px, 1.4vw, 18px);
-    border-radius: 44% / 50%;
-    background: var(--paper);
-    box-shadow: 0 0 0 clamp(6px, 0.8vw, 10px) color-mix(in srgb, var(--paper) 14%, var(--ink));
-  }
-  .porthole__glass {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 43% / 49%;
-    overflow: hidden;
-    background: var(--bg);
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08), inset 0 18px 40px -20px rgb(0 0 0 / 0.35);
-  }
-  /* reflejo plano del cristal */
-  .porthole__shine {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(115deg, transparent 18%, rgb(255 255 255 / 0.1) 18% 26%, transparent 26% 30%, rgb(255 255 255 / 0.06) 30% 33%, transparent 33%);
-    pointer-events: none;
-  }
-  .drum {
-    position: absolute;
-    inset: 0;
-    perspective: 950px;
-    perspective-origin: 50% 50%;
-  }
-  .drum__ring {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 0;
-    height: 0;
+  .stack__count {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    transform-style: preserve-3d;
-    will-change: transform;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
   }
-  .drum__item {
+  .stack__stage {
+    position: relative;
+    justify-self: center;
+    align-self: center;
+    width: min(100%, 1180px, calc((100svh - 250px) * 1.6));
+    aspect-ratio: 16 / 10;
+  }
+  .stack__item {
     position: absolute;
-    left: calc(var(--w) / -2);
-    top: calc(var(--h) / -2);
-    width: var(--w);
-    height: var(--h);
-    border-radius: 10px;
+    inset: 0;
+    margin: 0;
+    border-radius: 14px;
     overflow: hidden;
-    backface-visibility: hidden;
-    background: color-mix(in srgb, var(--bg) 80%, black);
-    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5);
+    background: var(--paper-2, #e9e8e3);
+    transform-origin: 50% 0;
+    will-change: transform, clip-path;
   }
-  .drum__item :global(img) {
+  .stack__item :global(img) {
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
-  .reel__foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 2rem;
-    width: min(84vw, 1060px);
-  }
-  .reel__cap {
+  .stack__cap {
+    justify-self: center;
     margin: 0;
+    max-width: 60ch;
+    text-align: center;
+    color: var(--ink-2);
     font-size: 0.9375rem;
-    color: #c4c9d6;
-    transition: opacity 200ms var(--ease-out);
-  }
-  .reel__count {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-    color: #c4c9d6;
-    white-space: nowrap;
   }
 
   /* Imagen final a pantalla completa */
@@ -703,16 +651,9 @@ const onSwatch = (hex: string) => {
     .swatch {
       aspect-ratio: 4 / 3;
     }
-    .porthole {
-      width: 92vw;
-      aspect-ratio: 3 / 4;
-      border-radius: 46% / 40%;
-    }
-    .porthole__glass {
-      border-radius: 45% / 39%;
-    }
-    .reel__foot {
-      width: 92vw;
+    .stack__stage {
+      width: 100%;
+      aspect-ratio: 4 / 5;
     }
   }
 </style>
