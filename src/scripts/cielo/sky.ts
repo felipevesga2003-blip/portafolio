@@ -22,6 +22,9 @@ import {
   Vector3,
   Vector4,
   WebGLRenderer,
+  WebGLRenderTarget,
+  HalfFloatType,
+  OrthographicCamera,
   CatmullRomCurve3,
   type Texture,
 } from 'three';
@@ -54,8 +57,8 @@ const PAL = {
   inside: { sky: C('#DCE7F4'), sun: C('#FFFFFF'), amb: C('#DCE3EE') },
   under: { sky: C('#8FB2DE'), sun: C('#FFFFFF'), amb: C('#EEF2F8') },
   clear: { sky: C('#BCDCF3'), sun: C('#FFFCF6'), amb: C('#F0F3F8') },
-  peach: { sky: C('#F6D5B4'), sun: C('#FFE6C8'), amb: C('#DCCAD0') },
-  gold: { sky: C('#F3BD8C'), sun: C('#FFD7A8'), amb: C('#D2B9C1') },
+  peach: { sky: C('#F6D5B4'), sun: C('#FFF1E0'), amb: C('#F8D8C8') },
+  gold: { sky: C('#F3BD8C'), sun: C('#FFE6C6'), amb: C('#F6CDB4') },
 };
 const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
@@ -162,6 +165,7 @@ const FRAG = /* glsl */ `
   uniform float uFogFar;
   uniform float uNear0;
   uniform float uNear1;
+  uniform float uDusk;
   varying vec2 vUv;
   varying float vDist;
   void main() {
@@ -186,8 +190,10 @@ const FRAG = /* glsl */ `
     float lit = smoothstep(0.0, 0.85, clamp((l - 0.38) / 0.58, 0.0, 1.0));
     lit = max(lit, pow(1.0 - t.a, 1.3)); // el borde fino deja pasar luz: nunca gris
     vec3 shadowC = mix(uAmb, uSky, 0.38) * uShadowK;
-    vec3 relit = mix(shadowC, uSun, lit) * mix(0.9, 1.06, diff) * vert;
-    vec3 col = mix(t.rgb, relit, 0.78);
+    vec3 relit = mix(shadowC, uSun, lit) * mix(mix(0.9, 0.97, uDusk), 1.06, diff) * vert;
+    // al atardecer el color propio de la foto (gris azulado de día) cede ante la luz cálida
+    vec3 photo = mix(t.rgb, vec3(l) * uSun, uDusk);
+    vec3 col = mix(photo, relit, mix(0.78, 0.9, uDusk));
     // borde muy fino: algo de luz atravesada (sutil, para no dibujar contornos)
     col = mix(col, uSun, pow(1.0 - t.a, 3.0) * 0.25);
     // contraluz: los bordes finos se encienden cuando el sol queda detrás
@@ -224,6 +230,42 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   camera.rotation.order = 'YXZ';
   const aniso = renderer.capabilities.getMaxAnisotropy();
 
+  // aberración cromática: la escena se pinta en un búfer y un pase final separa R y B hacia los
+  // bordes, en proporción a la velocidad del scroll. En reposo se dibuja directo (sin coste).
+  const rt = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
+  const caMat = new ShaderMaterial({
+    uniforms: { tDiffuse: { value: rt.texture }, uAmt: { value: 0 }, uAspect: { value: 1 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D tDiffuse;
+      uniform float uAmt;
+      uniform float uAspect;
+      varying vec2 vUv;
+      void main() {
+        vec2 d = vUv - 0.5;
+        vec2 dn = vec2(d.x * uAspect, d.y);
+        // nada en el centro; crece hacia los bordes y las esquinas
+        float edge = smoothstep(0.18, 0.75, length(dn));
+        vec2 off = d * uAmt * edge;
+        vec4 c = texture2D(tDiffuse, vUv);
+        c.r = texture2D(tDiffuse, vUv + off).r;
+        c.b = texture2D(tDiffuse, vUv - off).b;
+        gl_FragColor = c;
+        #include <colorspace_fragment>
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const caScene = new Scene();
+  caScene.add(new Mesh(new PlaneGeometry(2, 2), caMat));
+  const caCam = new OrthographicCamera();
+  let ca = 0;
+  let lastP = -1;
+
   const G = {
     uSun: { value: new Color() },
     uAmb: { value: new Color() },
@@ -234,6 +276,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     uFogFar: { value: 620 },
     uNear0: { value: 3 },
     uNear1: { value: 18 },
+    uDusk: { value: 0 },
   };
 
   const names = catalog.map((c) => c.n);
@@ -397,12 +440,16 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   let raf = 0;
   let running = false;
   let last = performance.now();
-  let time = 0;
+  // ?skyt=segundos adelanta el reloj de la deriva (para revisar el ciclo sin esperar)
+  let time = Number(new URLSearchParams(location.search).get('skyt')) || 0;
 
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     renderer.setSize(w, h, false);
+    const db = renderer.getDrawingBufferSize(new Vector2());
+    rt.setSize(db.x, db.y);
+    caMat.uniforms.uAspect.value = w / h;
     camera.aspect = w / h;
     camera.fov = camera.aspect < 0.8 ? 68 : 50;
     camera.updateProjectionMatrix();
@@ -453,6 +500,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
     G.uShadowK.value = MathUtils.lerp(0.9, 1.04, smooth((-y - 4) / 20));
     // de día la luz llega de lado y desde la cámara; al atardecer baja y queda detrás (contraluz)
     const dusk = smooth((q - 0.2) / 0.55);
+    G.uDusk.value = smooth((q - 0.15) / 0.4);
     G.uLight.value.set(MathUtils.lerp(0.45, 0.85, dusk), MathUtils.lerp(0.75, 0.12, dusk), MathUtils.lerp(0.5, -0.55, dusk)).normalize();
     const inside = smooth(1 - Math.abs(y + 10) / 16);
     G.uFogNear.value = MathUtils.lerp(150, 20, inside);
@@ -465,7 +513,9 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
       const drift = Math.sin(time * 0.05 + c.phase) * 2.2 + time * 0.5;
       let x = c.bx + (c.opens ? s * c.push * open : 0) + drift;
       const dz = Math.max(30, camera.position.z - c.mesh.position.z);
-      const half = dz * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect + c.mesh.scale.x * 0.75 + 20;
+      // ciclo infinito: la nube sale del todo por un lado y entra al instante por el otro (el
+      // tramo oculto es sólo su propio ancho, así el cielo nunca se vacía)
+      const half = dz * Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.aspect + c.mesh.scale.x * 0.5 + 6;
       x = ((((x - camera.position.x + half) % (2 * half)) + 2 * half) % (2 * half)) - half + camera.position.x;
       c.mesh.position.x = x;
       c.mesh.position.y = c.by + Math.sin(time * 0.04 + c.phase * 2) * 0.5;
@@ -475,7 +525,21 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
 
     // el 2.º titular se revela al salir de la nube (cuando la niebla se disipa), nunca antes
     (title2.material as MeshBasicMaterial).opacity = smooth((-y - 6) / 16);
-    renderer.render(scene, camera);
+    // velocidad del descenso en la portada → intensidad de la aberración (se apaga al llegar a proyectos)
+    const hero = q > 0 ? Math.max(0, 1 - q / 0.08) : 1;
+    const v = lastP < 0 ? 0 : Math.abs(p - lastP) / Math.max(dt, 1e-3);
+    lastP = p;
+    const goal = opt.reduce ? 0 : Math.min(1, v * 1.6) * hero;
+    ca += (goal - ca) * Math.min(1, dt * (goal > ca ? 10 : 3.5));
+    if (ca > 0.01) {
+      caMat.uniforms.uAmt.value = ca * 0.035;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(caScene, caCam);
+    } else {
+      renderer.render(scene, camera);
+    }
     const alt = q > 0 ? 1200 * (1 - q) : p < 0.42 ? 10000 - (p / 0.42) * 7000 : 3000 - smooth((p - 0.42) / 0.58) * 1800;
     opt.onFrame?.({ altitude: Math.max(0, alt), sky: `#${env.sky.getHexString()}` });
     if (running) raf = requestAnimationFrame(frame);
