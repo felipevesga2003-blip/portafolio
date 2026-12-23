@@ -53,7 +53,7 @@ const statusShort: Record<string, Record<Lang, string>> = {
       <nav class="index" id="indice" aria-label={c.indexLabel}>
         <ol>
           {projects.map((p, i) => (
-            <li>
+            <li style={`--i:${i}`}>
               <a class:list={['entry', { 'is-active': i === 0 }]} href={projectHref(lang, p.slug)} data-slug={p.slug} style={`--chip:${chapterTheme[p.slug].bg}`}>
                 <span class="entry__chip" aria-hidden="true"></span>
                 <span class="entry__name">{p.title}</span>
@@ -349,6 +349,17 @@ const statusShort: Record<string, Record<Lang, string>> = {
     margin-top: auto;
     padding-top: clamp(2.5rem, 7vh, 6rem);
   }
+  .cover h1,
+  .cover__lede,
+  .index li {
+    animation: rise 560ms var(--ease-out) both;
+  }
+  .cover__lede {
+    animation-delay: 60ms;
+  }
+  .index li {
+    animation-delay: calc(120ms + var(--i, 0) * 28ms);
+  }
   .cover h1 {
     margin: 0;
     max-width: 12ch;
@@ -514,6 +525,29 @@ const statusShort: Record<string, Record<Lang, string>> = {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.25;
+    stroke-dasharray: 1;
+  }
+  .rule:global(.is-drawing) .rule__glyph :global(.m) {
+    animation: m-draw 620ms var(--ease-out) both;
+  }
+  /* la parte rellena llega cuando el trazo termina */
+  .rule__glyph :global([fill='currentColor']) {
+    transition: opacity 240ms var(--ease-out) 420ms;
+  }
+  :global(.js) .rule:not(:global(.is-drawing)) .rule__glyph :global([fill='currentColor']) {
+    opacity: 0;
+  }
+  .rule:nth-child(2) {
+    --d: 80ms;
+  }
+  .rule:nth-child(3) {
+    --d: 160ms;
+  }
+  .rule:nth-child(4) {
+    --d: 240ms;
+  }
+  .rule:global(.is-drawing) .rule__glyph :global(.m) {
+    animation-delay: var(--d, 0ms);
   }
   .rule h3 {
     margin: 0 0 0.4rem;

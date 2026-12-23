@@ -21,7 +21,7 @@ const hasLogo = !!(p.brand && th.logo);
 <article
   class:list={['plate', { 'is-active': active }]}
   data-slug={p.slug}
-  style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac};view-transition-name:plate-${p.slug}`}
+  style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac};--vt:plate-${p.slug};--vtt:title-${p.slug}`}
   aria-hidden={active ? undefined : 'true'}
   aria-labelledby={`plate-h-${p.slug}`}
 >
@@ -43,7 +43,7 @@ const hasLogo = !!(p.brand && th.logo);
 
   <div class="plate__foot">
     <div class="plate__title">
-      <h2 id={`plate-h-${p.slug}`} style={`view-transition-name:title-${p.slug}`}>{p.title}</h2>
+      <h2 id={`plate-h-${p.slug}`}>{p.title}</h2>
       <p>{p.sub ? p.sub[lang] : p.blurb[lang]}</p>
     </div>
     {p.palette.length > 0 && (
@@ -63,6 +63,15 @@ const hasLogo = !!(p.brand && th.logo);
 </article>
 
 <style>
+  /* Solo la lámina visible se transforma en la portada del capítulo al abrirlo */
+  .plate.is-active {
+    view-transition-name: var(--vt);
+    view-transition-class: plate;
+  }
+  .plate.is-active h2 {
+    view-transition-name: var(--vtt);
+    view-transition-class: title;
+  }
   .plate {
     position: absolute;
     inset: 0;

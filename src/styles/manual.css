@@ -114,7 +114,7 @@ a {
   z-index: 1;
   background: var(--paper);
   transform-origin: 50% 0;
-  transition: scale 900ms var(--ease-out);
+  transition: scale 720ms var(--ease-out) var(--d, 0ms);
   pointer-events: none;
 }
 .js [data-reveal='img'].is-in::after {
@@ -125,18 +125,79 @@ a {
 .js [data-draw]:not(.is-drawing) .m {
   stroke-dashoffset: 1;
 }
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Entrada de la portada: una sola vez, corta, de abajo arriba; el texto queda legible
+   desde el primer fotograma (solo 10 px y opacidad desde 0,001) */
+@keyframes rise {
+  from {
+    opacity: 0.001;
+    translate: 0 10px;
+  }
+}
 
 /* Transición entre páginas: la lámina de la portada se convierte en la portada del capítulo */
 @view-transition {
   navigation: auto;
 }
 ::view-transition-group(*) {
-  animation-duration: 420ms;
+  animation-duration: 440ms;
   animation-timing-function: var(--ease-out);
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 260ms;
+}
+/* La lámina: fundido complementario (suma siempre 100 %, el color nunca se aclara);
+   el contenido viejo se sostiene un instante y cede al nuevo */
+::view-transition-old(*.plate) {
+  animation: vt-out 320ms linear both;
+}
+::view-transition-new(*.plate) {
+  animation: vt-in 320ms linear both;
+}
+::view-transition-old(*.plate),
+::view-transition-new(*.plate) {
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+/* El título nuevo está desde el primer fotograma y crece desde el sitio del viejo */
+::view-transition-old(*.title) {
+  animation: vt-gone 90ms linear both;
+}
+::view-transition-new(*.title) {
+  animation: none;
+}
+@keyframes vt-out {
+  0%,
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes vt-gone {
+  to {
+    opacity: 0;
+  }
 }
 
 /* Guía del cursor (portada y capítulos) */

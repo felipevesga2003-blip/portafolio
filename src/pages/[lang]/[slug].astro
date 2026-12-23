@@ -44,13 +44,13 @@ const onSwatch = (hex: string) => {
 
 <Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} ogImage={og.src} bodyClass="manual chapter">
   <header class="cv" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
-    <div class="cv__panel" style={`view-transition-name:plate-${p.slug}`}>
+    <div class="cv__panel" style={`view-transition-name:plate-${p.slug};view-transition-class:plate`}>
       <nav class="cv__nav" aria-label={lang === 'es' ? 'Navegación' : 'Navigation'}>
         <a href={`${homeHref(lang)}#indice`}>{t.name} · {c.index}</a>
         <a class="mono" href={href(`/${otherLang(lang)}/${p.slug}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
       </nav>
       <div class="cv__body" id="main">
-        <h1 style={`view-transition-name:title-${p.slug}`}>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
+        <h1 style={`view-transition-name:title-${p.slug};view-transition-class:title`}>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
         {p.sub && <p class="cv__sub">{p.sub[lang]}</p>}
         <dl class="cv__facts">
           <div><dt class="mono">{c.type}</dt><dd>{th.kind[lang]} · {statusLabel[p.status][lang]}</dd></div>
@@ -146,10 +146,10 @@ const onSwatch = (hex: string) => {
     </section>
   </main>
 
-  <nav class="next" aria-label={c.nextChapter} style={`--bg:${nth.bg};--fg:${nth.fg}`}>
+  <nav class="next" aria-label={c.nextChapter} style={`--bg:${nth.bg};--fg:${nth.fg};view-transition-name:plate-${next.slug};view-transition-class:plate`}>
     <a class="next__link" href={projectHref(lang, next.slug)}>
       <span class="mono">{c.nextChapter}</span>
-      <span class="next__title">{next.title}</span>
+      <span class="next__title" style={`view-transition-name:title-${next.slug};view-transition-class:title`}>{next.title}</span>
       <span class="next__sub">{next.sub ? next.sub[lang] : next.blurb[lang]}</span>
     </a>
     <div class="next__foot">
@@ -395,6 +395,12 @@ const onSwatch = (hex: string) => {
   .app {
     margin: 0;
     min-width: 0;
+  }
+  .app:nth-child(2) .app__img {
+    --d: 90ms;
+  }
+  .app:nth-child(3) .app__img {
+    --d: 180ms;
   }
   .app__img {
     overflow: hidden;
