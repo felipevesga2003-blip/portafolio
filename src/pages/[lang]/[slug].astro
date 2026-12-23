@@ -70,7 +70,7 @@ const onSwatch = (hex: string) => {
 ---
 
 <Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} ogImage={og.src} bodyClass="cielo chapter">
-  <header class="bar">
+  <header class="bar" style={`--bg:${th.bg};--fg:${th.fg}`}>
     <a class="bar__back" href={`${homeHref(lang)}#proyectos`}><span aria-hidden="true">←</span> {k.back}</a>
     <a href={href(`/${otherLang(lang)}/${p.slug}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
   </header>
@@ -165,7 +165,7 @@ const onSwatch = (hex: string) => {
                 <figure>
                   <div class="slide__frame">
                     <div class="slide__img" data-par>
-                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 86vw, 62vw" />
+                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 86vw, 38vw" />
                     </div>
                   </div>
                   <figcaption>{altText(p, key, lang)}</figcaption>
@@ -224,6 +224,10 @@ const onSwatch = (hex: string) => {
     transition: translate 260ms var(--ease-out), background-color 260ms var(--ease-out);
   }
   .bar a {
+    padding: 0.4em 0.75em;
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg);
     text-decoration: none;
   }
   .bar a:hover {
@@ -233,8 +237,7 @@ const onSwatch = (hex: string) => {
     translate: 0 -100%;
   }
   .bar:global(.is-solid) {
-    background: var(--paper);
-    color: var(--ink);
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
     box-shadow: 0 1px 0 rgb(16 24 43 / 0.08);
   }
   .bar:focus-within {
@@ -483,7 +486,7 @@ const onSwatch = (hex: string) => {
   /* ── Carrusel de mockups fijado ── */
   .reel {
     position: relative;
-    height: calc(100svh + (var(--n) - 1) * 70svh);
+    height: calc(100svh + (var(--n) - 1) * 45svh);
     background: var(--ink);
     color: var(--paper);
   }
@@ -512,15 +515,16 @@ const onSwatch = (hex: string) => {
     align-items: center;
     gap: clamp(20px, 3vw, 48px);
     margin: 0;
-    padding: 0 calc(50vw - min(31vw, 620px));
+    padding: 0 calc(50vw - min(19vw, 400px));
     list-style: none;
     will-change: transform;
   }
   .slide {
     flex: none;
-    width: min(62vw, 1240px);
-    transform: scale(var(--s, 0.86));
-    opacity: var(--a, 0.55);
+    width: min(38vw, 800px);
+    transform: scale(var(--s, 0.9));
+    opacity: var(--a, 0.6);
+    filter: blur(var(--b, 0px));
     transition: none;
   }
   .slide figure {
@@ -695,10 +699,11 @@ const onSwatch = (hex: string) => {
       scrollbar-width: none;
     }
     .slide {
-      width: 84vw;
+      width: 78vw;
       scroll-snap-align: center;
       transform: none;
       opacity: 1;
+      filter: none;
     }
     .slide__img {
       width: 100%;

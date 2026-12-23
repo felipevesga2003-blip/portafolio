@@ -6,9 +6,8 @@ import '@fontsource-variable/funnel-display/wght.css';
 import '@fontsource-variable/host-grotesk/wght.css';
 import '../../styles/cielo.css';
 import Base from '../../layouts/Base.astro';
-import Picture from '../../components/Picture.astro';
 import { ui, contact } from '../../data/i18n';
-import { projects, img, altText, statusLabel } from '../../data/projects';
+import { projects, statusLabel, brandSvg } from '../../data/projects';
 import { chapterTheme } from '../../manual/chapters';
 import { cieloCopy, creditsHref } from '../../cielo/copy';
 import { LANGS, href, projectHref, otherLang, type Lang } from '../../lib/paths';
@@ -63,11 +62,13 @@ const k = cieloCopy[lang];
         <ol class="work__track" data-track>
           {projects.map((p) => {
             const th = chapterTheme[p.slug];
+            // mismo tratamiento para todas: color de la marca, grano y el logotipo completo
+            const logo = p.brand ? (th.logo ? { dir: p.brand.dir, file: th.logo.file, recolor: th.logo.recolor } : { dir: p.brand.dir, file: p.brand.logo, recolor: false }) : null;
             return (
               <li class="card" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
                 <a href={projectHref(lang, p.slug)} style={`view-transition-name:card-${p.slug}`}>
-                  <span class="card__img">
-                    <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 78vw, 30vw" />
+                  <span class:list={['card__art', { 'is-recolor': logo?.recolor }]} aria-hidden="true">
+                    {logo ? <span class="card__logo" set:html={brandSvg(logo.dir, logo.file)} /> : <span class="card__word">{p.title}</span>}
                   </span>
                   <span class="card__body">
                     <span class="card__title">{p.title}</span>
@@ -384,20 +385,50 @@ const k = cieloCopy[lang];
     border-radius: 6px;
     overflow: hidden;
   }
-  .card__img {
-    display: block;
+  .card__art {
+    position: relative;
+    display: grid;
+    place-items: center;
     aspect-ratio: 4 / 3;
     overflow: hidden;
+    background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--bg) 88%, white), var(--bg) 60%);
+    color: var(--fg);
   }
-  .card__img :global(img) {
+  /* grano: textura sutil de papel impreso */
+  .card__art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .card__logo {
+    display: grid;
+    place-items: center;
+    width: 64%;
+    height: 46%;
+    transition: scale 600ms var(--ease-out);
+  }
+  .card__logo :global(svg) {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+  }
+  .card__art.is-recolor .card__logo :global(svg *) {
+    fill: currentColor !important;
+  }
+  .card__word {
+    font-family: var(--f-display);
+    font-size: clamp(2rem, 3.4vw, 3.4rem);
+    font-weight: 760;
+    letter-spacing: -0.04em;
     transition: scale 600ms var(--ease-out);
   }
   @media (hover: hover) {
-    .card a:hover .card__img :global(img) {
-      scale: 1.04;
+    .card a:hover .card__logo,
+    .card a:hover .card__word {
+      scale: 1.05;
     }
   }
   .card__body {

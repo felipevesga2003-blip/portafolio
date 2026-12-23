@@ -69,9 +69,12 @@ function update() {
     slides.forEach((s, i) => {
       const b = s.getBoundingClientRect();
       const d = (b.left + b.width / 2 - cx) / innerWidth; // −1…1 respecto al centro
-      const k = clamp(1 - Math.abs(d) * 1.6);
-      s.style.setProperty('--s', (0.86 + 0.14 * k).toFixed(4));
-      s.style.setProperty('--a', (0.5 + 0.5 * k).toFixed(3));
+      // nítido en el centro; hacia los laterales se aleja, se desenfoca y se atenúa
+      const e = clamp((Math.abs(d) - 0.12) / 0.38);
+      const k = 1 - e * e * (3 - 2 * e);
+      s.style.setProperty('--s', (0.9 + 0.1 * k).toFixed(4));
+      s.style.setProperty('--a', (0.45 + 0.55 * k).toFixed(3));
+      s.style.setProperty('--b', `${((1 - k) * 7).toFixed(2)}px`);
       const im = pars[i];
       if (im) im.style.transform = `translate3d(${d * -9}%,0,0)`;
       if (Math.abs(d) < bestD) {
