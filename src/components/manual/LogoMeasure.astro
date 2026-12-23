@@ -1,0 +1,96 @@
+---
+/** Logo real de la marca con sus medidas trazadas encima (caja, ejes y proporción).
+ *  El tamaño lo decide el contenedor con `--logo-w` (ancho) o, por defecto, 100 %. */
+import { brandSvg, brandViewBox } from '../../data/projects';
+import type { Lang } from '../../lib/paths';
+
+interface Props {
+  dir: string;
+  file: string;
+  recolor: boolean;
+  title: string;
+  lang: Lang;
+  class?: string;
+}
+const { dir, file, recolor, title, lang, class: cls } = Astro.props;
+const [, , w, h] = brandViewBox(dir, file);
+const ratio = h / w;
+const R = 100 * ratio;
+const dec = (n: number) => n.toFixed(2).replace('.', lang === 'es' ? ',' : '.');
+const label = lang === 'es' ? 'Medidas del logo' : 'Logo measurements';
+---
+
+<figure class:list={['lm', cls]} style={`--r:${ratio.toFixed(4)}`} data-logo>
+  <div class:list={['lm__art', { 'is-recolor': recolor }]} role="img" aria-label={title} set:html={brandSvg(dir, file)} />
+  <svg class="lm__measure" viewBox={`0 0 100 ${R.toFixed(2)}`} preserveAspectRatio="none" aria-hidden="true">
+    <rect class="m m--box" x="0" y="0" width="100" height={R.toFixed(2)} pathLength="1" />
+    <line class="m m--axis" x1="-22" y1={(R / 2).toFixed(2)} x2="122" y2={(R / 2).toFixed(2)} pathLength="1" />
+    <line class="m m--axis" x1="50" y1={(-0.22 * R - 8).toFixed(2)} x2="50" y2={(1.22 * R + 8).toFixed(2)} pathLength="1" />
+  </svg>
+  <span class="lm__dim lm__dim--w mono" aria-hidden="true">1</span>
+  <span class="lm__dim lm__dim--h mono" aria-hidden="true">{dec(ratio)}</span>
+  <figcaption class="visually-hidden">{label}: 1 × {dec(ratio)}</figcaption>
+</figure>
+
+<style>
+  .lm {
+    position: relative;
+    margin: 0;
+    width: var(--logo-w, 100%);
+    aspect-ratio: 1 / var(--r);
+  }
+  .lm__art,
+  .lm__art :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .lm__art.is-recolor :global(svg *) {
+    fill: currentColor !important;
+  }
+  .lm__measure {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .m {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--m-stroke, 0.32);
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+  .m--axis {
+    opacity: 0.32;
+  }
+  :global(.is-drawing) .m {
+    animation: lm-draw 560ms var(--ease-out) both;
+  }
+  :global(.is-drawing) .m--axis {
+    animation-delay: 100ms;
+  }
+  :global(.m.is-snap) {
+    stroke: var(--ac, currentColor);
+    opacity: 1;
+  }
+  @keyframes lm-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .lm__dim {
+    position: absolute;
+  }
+  .lm__dim--w {
+    left: calc(50% + 8px);
+    top: -1.9em;
+  }
+  .lm__dim--h {
+    top: 50%;
+    right: -0.9em;
+    translate: 100% -50%;
+  }
+</style>

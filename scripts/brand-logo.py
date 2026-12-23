@@ -79,8 +79,8 @@ def main():
         if stroke:
             sw = el.stroke_width if el.stroke_width else 1
             attrs += f' stroke="{stroke}" stroke-width="{sw:.3f}"'
-        fr = getattr(el, 'fill_rule', None)
-        if fr:
+        fr = getattr(el, 'fill_rule', None) or el.values.get('fill-rule') or el.values.get('fill_rule')
+        if fr and fr != 'nonzero':
             attrs += f' fill-rule="{fr}"'
         parts.append(f'<path d="{p.d()}" {attrs}/>')
     w, h = bx1 - bx0, by1 - by0

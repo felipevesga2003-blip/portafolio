@@ -100,6 +100,87 @@ a {
   white-space: nowrap;
 }
 
+/* Un solo gesto de aparición: las imágenes se revelan de abajo arriba, como al
+   pasar una lámina por la imprenta. El texto nunca espera. */
+/* (una capa del color del papel se retira; la imagen nunca se recorta, así el
+   navegador la sigue viendo y su carga diferida funciona) */
+[data-reveal='img'] {
+  position: relative;
+}
+.js [data-reveal='img']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper);
+  transform-origin: 50% 0;
+  transition: scale 900ms var(--ease-out);
+  pointer-events: none;
+}
+.js [data-reveal='img'].is-in::after {
+  scale: 1 0;
+}
+
+/* Las medidas de una construcción esperan a que la sección entre en pantalla */
+.js [data-draw]:not(.is-drawing) .m {
+  stroke-dashoffset: 1;
+}
+
+/* Transición entre páginas: la lámina de la portada se convierte en la portada del capítulo */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+/* Guía del cursor (portada y capítulos) */
+.guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+.is-guiding > .guide {
+  opacity: 1;
+}
+.guide__x,
+.guide__y {
+  position: absolute;
+  background: var(--ac);
+}
+.guide__x {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  translate: 0 var(--gy, 0px);
+}
+.guide__y {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  translate: var(--gx, 0px) 0;
+}
+.guide__read {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: calc(var(--gx, 0px) + 10px) calc(var(--gy, 0px) + 10px);
+  padding: 3px 6px;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
 /* Aviso al copiar un código */
 .toast {
   position: fixed;

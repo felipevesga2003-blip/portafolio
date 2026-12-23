@@ -1,29 +1,494 @@
 ---
-/* Manual de marca · capítulo (provisional hasta la fase 3) */
+/* Dirección «El manual de marca» · capítulo de un proyecto */
 import '@fontsource-variable/schibsted-grotesk/wght.css';
 import '@fontsource/fragment-mono/latin-400.css';
 import '../../styles/manual.css';
 import Base from '../../layouts/Base.astro';
 import Picture from '../../components/Picture.astro';
-import { ui } from '../../data/i18n';
-import { projects, img, altText, statusLabel } from '../../data/projects';
-import { LANGS, homeHref, type Lang } from '../../lib/paths';
+import LogoMeasure from '../../components/manual/LogoMeasure.astro';
+import { ui, contact } from '../../data/i18n';
+import { projects, img, altText, richText, statusLabel, brandSvg, brandPng, type Project } from '../../data/projects';
+import { Image } from 'astro:assets';
+import { chapterTheme, manualCopy } from '../../manual/chapters';
+import { LANGS, href, homeHref, projectHref, otherLang, type Lang } from '../../lib/paths';
 
 export function getStaticPaths() {
   return LANGS.flatMap((lang) => projects.map((p, i) => ({ params: { lang, slug: p.slug }, props: { i } })));
 }
 const lang = Astro.params.lang as Lang;
 const { i } = Astro.props as { i: number };
-const p = projects[i];
+const p: Project = projects[i];
+const next = projects[(i + 1) % projects.length];
+const prev = projects[(i - 1 + projects.length) % projects.length];
 const t = ui[lang];
+const c = manualCopy[lang];
+const th = chapterTheme[p.slug];
+const nth = chapterTheme[next.slug];
+const hasLogo = !!(p.brand && th.logo);
+const original = p.brand?.construction?.kind === 'original' ? p.brand.construction : undefined;
+const rgb = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
+};
+// texto sobre la muestra: claro u oscuro según la luminancia
+const onSwatch = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? '#141414' : '#F3F3F2';
+};
 ---
 
-<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]}>
-  <main id="main" style="padding:var(--gutter);max-width:1100px">
-    <p><a href={homeHref(lang)}>{t.back}</a></p>
-    <h1>{p.title}</h1>
-    <p>{statusLabel[p.status][lang]} · {p.services.map((s) => s[lang]).join(', ')}</p>
-    <p>{p.desc[lang].replace(/\*\*/g, '')}</p>
-    <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="100vw" eager />
+<Base lang={lang} path={`/${p.slug}/`} title={p.title} description={p.blurb[lang]} bodyClass="manual chapter">
+  <header class="cv" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
+    <div class="cv__panel" style={`view-transition-name:plate-${p.slug}`}>
+      <nav class="cv__nav" aria-label={lang === 'es' ? 'Navegación' : 'Navigation'}>
+        <a href={`${homeHref(lang)}#indice`}>{t.name} · {c.index}</a>
+        <a class="mono" href={href(`/${otherLang(lang)}/${p.slug}/`)} hreflang={otherLang(lang)} lang={otherLang(lang)}>{otherLang(lang).toUpperCase()}</a>
+      </nav>
+      <div class="cv__body" id="main">
+        <h1 style={`view-transition-name:title-${p.slug}`}>{p.heading.split('\n').map((l) => <span>{l}</span>)}</h1>
+        {p.sub && <p class="cv__sub">{p.sub[lang]}</p>}
+        <dl class="cv__facts">
+          <div><dt class="mono">{c.type}</dt><dd>{th.kind[lang]} · {statusLabel[p.status][lang]}</dd></div>
+          <div><dt class="mono">{c.services}</dt><dd>{p.services.map((s) => s[lang]).join(', ')}</dd></div>
+        </dl>
+        {p.behance && <a class="cv__be" href={p.behance} target="_blank" rel="noopener">{t.behanceCase}</a>}
+      </div>
+    </div>
+    <figure class="cv__img">
+      <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 100vw, 56vw" eager />
+    </figure>
+  </header>
+
+  <main class="chap" style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}>
+    <section class="sec" aria-labelledby="s-concepto">
+      <h2 class="sec__h" id="s-concepto">{c.concept}</h2>
+      <div class="sec__body">
+        <p class="concept" set:html={richText(p.desc[lang])} />
+      </div>
+    </section>
+
+    {hasLogo && (
+      <section class="sec" aria-labelledby="s-construccion">
+        <h2 class="sec__h" id="s-construccion">{c.construction}</h2>
+        <div class:list={['sec__body', 'build', { 'build--two': original }]}>
+          <figure class="panel" data-reveal="draw" data-draw>
+            <div class="panel__stage" data-stage>
+              <LogoMeasure class="panel__logo" dir={p.brand!.dir} file={th.logo!.file} recolor={th.logo!.recolor} title={p.title} lang={lang} />
+              <div class="guide" aria-hidden="true"><i class="guide__x"></i><i class="guide__y"></i><span class="guide__read mono"></span></div>
+            </div>
+            <figcaption><b>{c.analysis}</b> {c.analysisNote}</figcaption>
+          </figure>
+          {original && (
+            <figure class="panel panel--original" data-reveal="img">
+              {original.file.endsWith('.png') ? (
+                <div class="panel__stage panel__stage--file">
+                  <Image class="panel__raster" src={brandPng(p.brand!.dir, original.file)} alt={`${c.constructionOriginal} · ${p.title}`} widths={[480, 900, 1400]} sizes="(max-width: 900px) 90vw, 30vw" />
+                </div>
+              ) : (
+                <div class="panel__stage">
+                  <div class="panel__construction" role="img" aria-label={`${c.constructionOriginal} · ${p.title}`} set:html={brandSvg(p.brand!.dir, original.file)} />
+                </div>
+              )}
+              <figcaption><b>{c.constructionOriginal}</b> {c.constructionOriginalNote}</figcaption>
+            </figure>
+          )}
+        </div>
+      </section>
+    )}
+
+    {p.palette.length > 0 && (
+      <section class="sec" aria-labelledby="s-color">
+        <h2 class="sec__h" id="s-color">{c.color}</h2>
+        <ul class="sec__body palette">
+          {p.palette.map((s) => (
+            <li>
+              <button type="button" class="chip" data-hex={s.hex} style={`--c:${s.hex};--on:${onSwatch(s.hex)}`} aria-label={`${c.copyHex} ${s.hex}${s.name ? ` · ${s.name[lang]}` : ''}`}>
+                <span class="chip__name">{s.name ? s.name[lang] : s.hex}</span>
+                <span class="chip__codes mono">
+                  {s.name && <span>{s.hex}</span>}
+                  <span>RGB {rgb(s.hex)}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="sec sec--wide" aria-labelledby="s-aplicaciones">
+      <h2 class="sec__h" id="s-aplicaciones">{p.slug === 'galeria-3d' ? 'Renders' : c.applications}</h2>
+      <div class="sec__body apps">
+        {p.rows.map((row) => {
+          const total = row.reduce((s, k) => s + img(p.slug, k).width / img(p.slug, k).height, 0);
+          return (
+            <div class="apps__row">
+              {row.map((k) => {
+                const m = img(p.slug, k);
+                const r = m.width / m.height;
+                return (
+                  <figure class="app" style={`flex:${r.toFixed(4)} 1 0`}>
+                    <div class="app__img" data-reveal="img">
+                      <Picture src={m} alt={altText(p, k, lang)} sizes={`(max-width: 900px) 100vw, ${Math.round((r / total) * 92)}vw`} />
+                    </div>
+                    <figcaption>{altText(p, k, lang)}</figcaption>
+                  </figure>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   </main>
+
+  <nav class="next" aria-label={c.nextChapter} style={`--bg:${nth.bg};--fg:${nth.fg}`}>
+    <a class="next__link" href={projectHref(lang, next.slug)}>
+      <span class="mono">{c.nextChapter}</span>
+      <span class="next__title">{next.title}</span>
+      <span class="next__sub">{next.sub ? next.sub[lang] : next.blurb[lang]}</span>
+    </a>
+    <div class="next__foot">
+      <a href={projectHref(lang, prev.slug)}>{c.prevChapter}: {prev.title}</a>
+      <a href={`${homeHref(lang)}#indice`}>{c.index}</a>
+      <a href={`mailto:${contact.email}`}>{contact.email}</a>
+    </div>
+  </nav>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
 </Base>
+
+<script>
+  import { initGuide, initCopy, initReveal } from '../../scripts/manual-shared';
+  document.querySelectorAll<HTMLElement>('[data-stage]').forEach((s) => initGuide(s));
+  initCopy();
+  initReveal('[data-reveal]');
+</script>
+
+<style>
+  /* ── Portada del capítulo ── */
+  .cv {
+    display: grid;
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+    min-height: 100svh;
+  }
+  .cv__panel {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(18px, 2.2vw, 32px) var(--gutter) clamp(28px, 3.4vw, 48px);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .cv__nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 0.9375rem;
+  }
+  .cv__nav a {
+    text-decoration: none;
+  }
+  .cv__nav a:hover {
+    text-decoration: underline;
+  }
+  .cv__body {
+    margin-top: auto;
+    padding-top: 3rem;
+  }
+  .cv h1 {
+    margin: 0;
+    font-size: clamp(3rem, 6.2vw, 6rem);
+    font-weight: 800;
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+  }
+  .cv h1 span {
+    display: block;
+  }
+  .cv__sub {
+    margin: 0.8rem 0 0;
+    font-size: clamp(1.15rem, 1rem + 0.6vw, 1.6rem);
+    line-height: 1.25;
+  }
+  .cv__facts {
+    display: grid;
+    gap: 0.9rem;
+    margin: clamp(1.8rem, 4vh, 3rem) 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
+  }
+  .cv__facts div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    align-items: baseline;
+  }
+  .cv__facts dt {
+    opacity: 0.85;
+  }
+  .cv__facts dd {
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+  .cv__be {
+    display: inline-block;
+    margin-top: 1.6rem;
+    padding: 0.7em 1.1em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .cv__be:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+  }
+  .cv__img {
+    margin: 0;
+    position: relative;
+    background: var(--bg);
+  }
+  .cv__img :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ── Secciones del capítulo: etiqueta en 4 columnas, contenido en 8 ── */
+  .chap {
+    padding: 0 var(--gutter);
+  }
+  .sec {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    padding: clamp(3.5rem, 8vw, 7rem) 0;
+    border-top: 1px solid var(--rule);
+  }
+  .sec:first-child {
+    border-top: 0;
+  }
+  .sec__h {
+    margin: 0;
+    font-size: clamp(1.4rem, 1.8vw, 1.9rem);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .concept {
+    margin: 0;
+    max-width: 34em;
+    font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.85rem);
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+  }
+  .concept :global(strong) {
+    font-weight: 750;
+    background: linear-gradient(transparent 62%, color-mix(in srgb, var(--bg) 55%, transparent) 62%);
+  }
+
+  /* Construcción */
+  .build {
+    display: grid;
+    gap: 1rem;
+  }
+  .build--two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .panel {
+    margin: 0;
+  }
+  .panel__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    container-type: size;
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+  .build:not(.build--two) .panel__stage {
+    aspect-ratio: 16 / 9;
+  }
+  .panel__stage :global(.panel__logo) {
+    --logo-w: min(64cqw, calc(56cqh / var(--r)));
+  }
+  .panel__construction {
+    width: min(78cqw, 82cqh);
+    height: 82cqh;
+    display: grid;
+    place-items: center;
+  }
+  .panel__construction :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .panel--original .panel__stage {
+    cursor: default;
+  }
+  .panel__stage--file {
+    background: #000;
+  }
+  .panel__stage :global(.panel__raster) {
+    height: 86cqh;
+    width: auto;
+  }
+  .panel figcaption {
+    margin-top: 0.7rem;
+    max-width: 60ch;
+    font-size: 0.875rem;
+    color: var(--ink-2);
+  }
+  .panel figcaption b {
+    color: var(--ink);
+    font-weight: 650;
+  }
+
+  /* Color */
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chip {
+    all: unset;
+    box-sizing: border-box;
+    cursor: copy;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 14px;
+    border-radius: 4px;
+    background: var(--c);
+    color: var(--on);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+    transition: translate 160ms var(--ease-out);
+  }
+  .chip:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .chip:hover {
+      translate: 0 -4px;
+    }
+  }
+  .chip__name {
+    font-weight: 700;
+    font-size: 1.0625rem;
+  }
+  .chip__codes {
+    display: grid;
+    gap: 2px;
+  }
+
+  /* Aplicaciones */
+  .sec--wide {
+    grid-template-columns: 1fr;
+  }
+  .apps {
+    display: grid;
+    gap: clamp(14px, 2vw, 28px);
+  }
+  .apps__row {
+    display: flex;
+    gap: clamp(14px, 2vw, 28px);
+  }
+  .app {
+    margin: 0;
+    min-width: 0;
+  }
+  .app__img {
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--paper-2);
+  }
+  .app__img :global(img) {
+    width: 100%;
+    height: auto;
+  }
+  .app figcaption {
+    margin-top: 0.55rem;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+
+  /* ── Siguiente capítulo ── */
+  .next {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .next__link {
+    display: grid;
+    gap: 0.6rem;
+    padding: clamp(4rem, 10vw, 9rem) var(--gutter) clamp(2.5rem, 6vw, 5rem);
+    text-decoration: none;
+  }
+  .next__title {
+    font-size: clamp(3rem, 8vw, 7.5rem);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    transition: translate 240ms var(--ease-out);
+  }
+  .next__sub {
+    max-width: 44ch;
+    font-size: 1.0625rem;
+  }
+  @media (hover: hover) {
+    .next__link:hover .next__title {
+      translate: 0.12em 0;
+    }
+  }
+  .next__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.8rem 2rem;
+    padding: 1.2rem var(--gutter) 1.6rem;
+    border-top: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
+    font-size: 0.9375rem;
+  }
+  .next__foot a {
+    text-decoration: none;
+  }
+  .next__foot a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .cv {
+      grid-template-columns: 1fr;
+    }
+    .cv__img {
+      aspect-ratio: 4 / 5;
+    }
+    .sec,
+    .build--two {
+      grid-template-columns: 1fr;
+    }
+    .apps__row {
+      flex-direction: column;
+    }
+    .apps__row > :global(*) {
+      flex: none !important;
+    }
+  }
+</style>

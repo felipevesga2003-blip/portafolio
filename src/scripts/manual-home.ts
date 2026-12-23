@@ -1,12 +1,9 @@
-/* Dirección «El manual de marca» · portada
+/* Manual de marca · portada
  * - Índice y pestañas cambian la lámina activa (barrido de color + medidas que se dibujan).
- * - Guía del cursor sobre la lámina, con coordenadas relativas al logo e imán en ejes y bordes.
- * - Copiar códigos de color y el correo. */
-
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const lang = document.body.dataset.lang === 'en' ? 'en' : 'es';
-const fmt = (n: number) => n.toFixed(2).replace('.', lang === 'es' ? ',' : '.');
+ * - Guía del cursor sobre cada lámina.
+ * - Copiar códigos y correo, revelado de secciones, galería arrastrable. */
+import { reduce, canHover, initGuide, initCopy, initReveal } from './manual-shared';
+import { initDragGallery } from './manual-gallery';
 
 const plates = new Map<string, HTMLElement>();
 document.querySelectorAll<HTMLElement>('.plate').forEach((p) => plates.set(p.dataset.slug!, p));
@@ -47,7 +44,6 @@ function activate(slug: string) {
   current = slug;
 }
 
-// Intención de hover: evita parpadeos al cruzar varias entradas seguidas.
 let hoverTimer: ReturnType<typeof setTimeout> | undefined;
 for (const t of triggers) {
   if (canHover) {
@@ -58,90 +54,18 @@ for (const t of triggers) {
     t.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
   }
   t.addEventListener('focus', () => activate(t.dataset.slug!));
+  // al abrir un capítulo desde el índice, su lámina es la que se transforma en la portada
+  t.addEventListener('click', () => activate(t.dataset.slug!));
 }
 
-// Dibujo inicial de la primera lámina.
 const first = plates.get(current);
 if (first) requestAnimationFrame(() => draw(first));
 
-/* ── Guía del cursor ── */
-if (canHover) {
-  plates.forEach((plate) => {
-    const stage = plate.querySelector<HTMLElement>('[data-stage]');
-    const read = plate.querySelector<HTMLElement>('.guide__read');
-    if (!stage || !read) return;
-    const logo = stage.querySelector<HTMLElement>('[data-logo]');
-    const box = logo?.querySelector('.m--box');
-    const [axisH, axisV] = logo ? [...logo.querySelectorAll('.m--axis')] : [];
-    const SNAP = 8;
+plates.forEach((plate) => {
+  const stage = plate.querySelector<HTMLElement>('[data-stage]');
+  if (stage) initGuide(stage);
+});
 
-    stage.addEventListener('pointerenter', () => stage.classList.add('is-guiding'));
-    stage.addEventListener('pointerleave', () => {
-      stage.classList.remove('is-guiding');
-      [box, axisH, axisV].forEach((el) => el?.classList.remove('is-snap'));
-    });
-    stage.addEventListener('pointermove', (e) => {
-      const s = stage.getBoundingClientRect();
-      let x = e.clientX - s.left;
-      let y = e.clientY - s.top;
-      if (logo) {
-        const r = logo.getBoundingClientRect();
-        const lx = r.left - s.left;
-        const ly = r.top - s.top;
-        const cx = lx + r.width / 2;
-        const cy = ly + r.height / 2;
-        let snapV = false;
-        let snapH = false;
-        let snapBox = false;
-        for (const tx of [cx, lx, lx + r.width]) {
-          if (Math.abs(x - tx) < SNAP) {
-            x = tx;
-            if (tx === cx) snapV = true;
-            else snapBox = true;
-          }
-        }
-        for (const ty of [cy, ly, ly + r.height]) {
-          if (Math.abs(y - ty) < SNAP) {
-            y = ty;
-            if (ty === cy) snapH = true;
-            else snapBox = true;
-          }
-        }
-        axisV?.classList.toggle('is-snap', snapV);
-        axisH?.classList.toggle('is-snap', snapH);
-        box?.classList.toggle('is-snap', snapBox);
-        read.textContent = `x ${fmt((x - lx) / r.width)}  y ${fmt((y - ly) / r.width)}`;
-      } else {
-        read.textContent = `x ${Math.round(x)}  y ${Math.round(y)}`;
-      }
-      stage.style.setProperty('--gx', `${x}px`);
-      stage.style.setProperty('--gy', `${y}px`);
-    });
-  });
-}
-
-/* ── Copiar ── */
-const toast = document.querySelector<HTMLElement>('[data-toast]');
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-function say(msg: string) {
-  if (!toast) return;
-  toast.textContent = msg;
-  toast.classList.add('is-on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-on'), 1800);
-}
-async function copy(text: string, msg: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    say(msg);
-  } catch {
-    say(text);
-  }
-}
-const copiedWord = lang === 'es' ? 'Copiado' : 'Copied';
-document.querySelectorAll<HTMLButtonElement>('.swatch[data-hex]').forEach((b) =>
-  b.addEventListener('click', () => copy(b.dataset.hex!, `${copiedWord} ${b.dataset.hex}`)),
-);
-document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
-  b.addEventListener('click', () => copy(b.dataset.copy!, b.dataset.copied ?? copiedWord)),
-);
+initCopy();
+initReveal();
+document.querySelectorAll<HTMLElement>('[data-drag]').forEach((el) => initDragGallery(el));

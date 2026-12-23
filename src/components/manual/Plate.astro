@@ -2,7 +2,8 @@
 /** Lámina de capítulo: el color de la marca, su logo real con las medidas trazadas
  *  encima, la guía que sigue al cursor y la paleta oficial. */
 import Picture from '../Picture.astro';
-import { brandSvg, brandViewBox, img, altText, statusLabel, type Project } from '../../data/projects';
+import LogoMeasure from './LogoMeasure.astro';
+import { img, altText, statusLabel, type Project } from '../../data/projects';
 import { chapterTheme, manualCopy } from '../../manual/chapters';
 import { projectHref, type Lang } from '../../lib/paths';
 
@@ -14,20 +15,13 @@ interface Props {
 const { project: p, lang, active = false } = Astro.props;
 const th = chapterTheme[p.slug];
 const c = manualCopy[lang];
-const dec = (n: number) => n.toFixed(2).replace('.', lang === 'es' ? ',' : '.');
-
-let logo: { svg: string; ratio: number; recolor: boolean } | null = null;
-if (p.brand && th.logo) {
-  const [, , w, h] = brandViewBox(p.brand.dir, th.logo.file);
-  logo = { svg: brandSvg(p.brand.dir, th.logo.file), ratio: h / w, recolor: th.logo.recolor };
-}
-const R = logo ? 100 * logo.ratio : 0;
+const hasLogo = !!(p.brand && th.logo);
 ---
 
 <article
   class:list={['plate', { 'is-active': active }]}
   data-slug={p.slug}
-  style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac}`}
+  style={`--bg:${th.bg};--fg:${th.fg};--ac:${th.ac};view-transition-name:plate-${p.slug}`}
   aria-hidden={active ? undefined : 'true'}
   aria-labelledby={`plate-h-${p.slug}`}
 >
@@ -37,18 +31,8 @@ const R = logo ? 100 * logo.ratio : 0;
   </div>
 
   <div class="plate__stage" data-stage>
-    {logo ? (
-      <figure class="logo" style={`--r:${logo.ratio.toFixed(4)}`} data-logo>
-        <div class:list={['logo__art', { 'is-recolor': logo.recolor }]} role="img" aria-label={p.title} set:html={logo.svg} />
-        <svg class="measure" viewBox={`0 0 100 ${R.toFixed(2)}`} preserveAspectRatio="none" aria-hidden="true">
-          <rect class="m m--box" x="0" y="0" width="100" height={R.toFixed(2)} pathLength="1" />
-          <line class="m m--axis" x1="-22" y1={(R / 2).toFixed(2)} x2="122" y2={(R / 2).toFixed(2)} pathLength="1" />
-          <line class="m m--axis" x1="50" y1={(-0.22 * R - 8).toFixed(2)} x2="50" y2={(1.22 * R + 8).toFixed(2)} pathLength="1" />
-        </svg>
-        <span class="dim dim--w mono" aria-hidden="true">1</span>
-        <span class="dim dim--h mono" aria-hidden="true">{dec(logo.ratio)}</span>
-        <figcaption class="visually-hidden">{c.measure}: 1 × {dec(logo.ratio)}</figcaption>
-      </figure>
+    {hasLogo ? (
+      <LogoMeasure class="plate__logo" dir={p.brand!.dir} file={th.logo!.file} recolor={th.logo!.recolor} title={p.title} lang={lang} />
     ) : (
       <figure class="shot">
         <Picture src={img(p.slug, 'hero')} alt={altText(p, 'hero', lang)} sizes="(max-width: 900px) 70vw, 34vw" eager={active} />
@@ -59,7 +43,7 @@ const R = logo ? 100 * logo.ratio : 0;
 
   <div class="plate__foot">
     <div class="plate__title">
-      <h2 id={`plate-h-${p.slug}`}>{p.title}</h2>
+      <h2 id={`plate-h-${p.slug}`} style={`view-transition-name:title-${p.slug}`}>{p.title}</h2>
       <p>{p.sub ? p.sub[lang] : p.blurb[lang]}</p>
     </div>
     {p.palette.length > 0 && (
@@ -120,66 +104,9 @@ const R = logo ? 100 * logo.ratio : 0;
     cursor: crosshair;
   }
 
-  /* Logo + medidas */
-  .logo {
-    position: relative;
-    margin: 0;
-    width: min(62cqw, calc(52cqh / var(--r)));
-    aspect-ratio: 1 / var(--r);
-  }
-  .logo__art,
-  .logo__art :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .logo__art.is-recolor :global(svg *) {
-    fill: currentColor !important;
-  }
-  .measure {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .m {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 0.32; /* en unidades del viewBox (100 = ancho del logo) ≈ 1–1,5 px */
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    opacity: 0.55;
-  }
-  .m--axis {
-    opacity: 0.32;
-  }
-  :global(.plate.is-drawing) .m {
-    animation: draw 520ms var(--ease-out) both;
-  }
-  :global(.plate.is-drawing) .m--axis {
-    animation-delay: 90ms;
-  }
-  :global(.m.is-snap) {
-    stroke: var(--ac);
-    opacity: 1;
-  }
-  @keyframes draw {
-    from {
-      stroke-dashoffset: 1;
-    }
-  }
-  .dim {
-    position: absolute;
-  }
-  .dim--w {
-    left: calc(50% + 8px);
-    top: -1.9em;
-  }
-  .dim--h {
-    top: 50%;
-    right: -0.9em;
-    translate: 100% -50%;
+  /* Logo + medidas: el tamaño cabe en el escenario según la proporción del logo */
+  .plate__stage :global(.plate__logo) {
+    --logo-w: min(62cqw, calc(52cqh / var(--r)));
   }
 
   .shot {
@@ -194,48 +121,6 @@ const R = logo ? 100 * logo.ratio : 0;
     object-fit: cover;
     border-radius: 4px;
     box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55);
-  }
-
-  /* Guía del cursor */
-  .guide {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 160ms var(--ease-out);
-  }
-  :global(.plate__stage.is-guiding) .guide {
-    opacity: 1;
-  }
-  .guide__x,
-  .guide__y {
-    position: absolute;
-    background: var(--ac);
-  }
-  .guide__x {
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 1px;
-    translate: 0 var(--gy, 0px);
-  }
-  .guide__y {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 1px;
-    translate: var(--gx, 0px) 0;
-  }
-  .guide__read {
-    position: absolute;
-    left: 0;
-    top: 0;
-    translate: calc(var(--gx, 0px) + 10px) calc(var(--gy, 0px) + 10px);
-    padding: 3px 6px;
-    background: var(--fg);
-    color: var(--bg);
-    border-radius: 3px;
-    white-space: nowrap;
   }
 
   /* Pie: título, paleta, enlace */

@@ -210,7 +210,7 @@ const list: ProjectData[] = [
     status: 'client',
     services: [{ es: 'Identidad visual', en: 'Visual identity' }, { es: 'Construcción', en: 'Construction' }, { es: 'Variantes', en: 'Variants' }],
     palette: [{ hex: '#2E104D', name: { es: 'Morado profundo', en: 'Deep purple' } }, { hex: '#FF5C00', name: { es: 'Naranja', en: 'Orange' } }, { hex: '#F2F0EF', name: { es: 'Blanco hueso', en: 'Off-white' } }, { hex: '#171717', name: { es: 'Gris oscuro', en: 'Dark gray' } }],
-    brand: { dir: 'hubdev', logo: 'logo.svg', logoLight: 'logo-light.svg', construction: { file: 'construccion.svg', kind: 'original' } },
+    brand: { dir: 'hubdev', logo: 'logo.svg', logoLight: 'logo-light.svg', construction: { file: 'construccion.png', kind: 'original' } },
     tag: { es: '[identidad visual]', en: '[visual identity]' },
     blurb: {
       es: 'Estudio de desarrollo y programación que combina tecnología, innovación y una estética digital contemporánea.',
@@ -333,8 +333,16 @@ const brandSvgs = import.meta.glob<string>('/src/assets/brands/*/*.svg', { eager
 export function brandSvg(dir: string, file: string): string {
   let s = brandSvgs[`/src/assets/brands/${dir}/${file}`];
   if (!s) throw new Error(`Falta el SVG de marca ${dir}/${file}`);
+  // reglas tipo «.cls-1, .cls-2 { fill: none; }»: cada clase del grupo recibe la declaración
   const rules: Record<string, string> = {};
-  for (const m of s.matchAll(/\.([\w-]+)\s*\{([^}]*)\}/g)) rules[m[1]] = m[2].replace(/\s+/g, ' ').trim();
+  const css = s.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? '';
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const decl = m[2].replace(/\s+/g, ' ').trim().replace(/;$/, '');
+    for (const sel of m[1].split(',')) {
+      const cls = sel.trim().match(/^\.([\w-]+)$/)?.[1];
+      if (cls) rules[cls] = rules[cls] ? `${rules[cls]};${decl}` : decl;
+    }
+  }
   s = s
     .replace(/<\?xml[^>]*>/, '')
     .replace(/<style[\s\S]*?<\/style>/g, '')
@@ -347,6 +355,14 @@ export function brandSvg(dir: string, file: string): string {
     .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1')
     .replace(/<svg([^>]*?)\s(?:width|height)="[^"]*"/g, '<svg$1');
   return s.trim();
+}
+
+/** Imágenes rasterizadas de marca (construcciones que dependen de recortes del PDF). */
+const brandPngs = import.meta.glob<ImageMetadata>('/src/assets/brands/*/*.png', { eager: true, import: 'default' });
+export function brandPng(dir: string, file: string): ImageMetadata {
+  const m = brandPngs[`/src/assets/brands/${dir}/${file}`];
+  if (!m) throw new Error(`Falta la imagen de marca ${dir}/${file}`);
+  return m;
 }
 
 /** viewBox [x, y, w, h] del SVG de marca. */
