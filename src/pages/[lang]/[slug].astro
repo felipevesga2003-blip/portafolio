@@ -151,29 +151,29 @@ const onSwatch = (hex: string) => {
       </section>
     )}
 
-    <!-- Carrusel de mockups: la sección se fija y el scroll la recorre en horizontal -->
-    {mocks.length > 1 && (
+    <!-- Aplicaciones vistas por la ventanilla: un tambor 3D de mockups que gira con el scroll -->
+    {mocks.length > 2 && (
       <section class="reel" aria-labelledby="h-mocks" data-reel style={`--n:${mocks.length}`}>
         <div class="reel__stick">
-          <div class="reel__head">
-            <h2 class="sec__h" id="h-mocks">{k.mockups}</h2>
+          <h2 class="sec__h reel__h" id="h-mocks">{k.mockups}</h2>
+          <div class="porthole">
+            <div class="porthole__glass">
+              <div class="drum" data-drum>
+                <ol class="drum__ring" data-ring>
+                  {mocks.map((key) => (
+                    <li class="drum__item">
+                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 62vw, 30vw" />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <span class="porthole__shine" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="reel__foot">
+            <p class="reel__cap" data-reel-cap aria-live="polite">{altText(p, mocks[0], lang)}</p>
             <p class="reel__count" aria-hidden="true"><span data-reel-i>1</span> {k.of} {mocks.length}</p>
           </div>
-          <ol class="reel__track" data-reel-track>
-            {mocks.map((key) => (
-              <li class="slide">
-                <figure>
-                  <div class="slide__frame">
-                    <div class="slide__img" data-par>
-                      <Picture src={img(p.slug, key)} alt={altText(p, key, lang)} sizes="(max-width: 900px) 86vw, 38vw" />
-                    </div>
-                  </div>
-                  <figcaption>{altText(p, key, lang)}</figcaption>
-                </figure>
-              </li>
-            ))}
-          </ol>
-          <div class="reel__bar" aria-hidden="true"><i data-reel-bar></i></div>
         </div>
       </section>
     )}
@@ -483,10 +483,10 @@ const onSwatch = (hex: string) => {
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── Carrusel de mockups fijado ── */
+  /* ── Aplicaciones por la ventanilla ── */
   .reel {
     position: relative;
-    height: calc(100svh + (var(--n) - 1) * 45svh);
+    height: calc(100svh + var(--n) * 30svh);
     background: var(--ink);
     color: var(--paper);
   }
@@ -494,76 +494,95 @@ const onSwatch = (hex: string) => {
     position: sticky;
     top: 0;
     height: 100svh;
-    overflow: hidden;
     display: grid;
     grid-template-rows: auto 1fr auto;
-    padding: clamp(80px, 10vh, 110px) 0 clamp(24px, 4vh, 40px);
+    justify-items: center;
+    gap: clamp(12px, 2vh, 24px);
+    padding: clamp(76px, 10vh, 104px) var(--gutter) clamp(22px, 4vh, 40px);
+    overflow: hidden;
   }
-  .reel__head {
+  .reel__h {
+    justify-self: start;
+  }
+  /* la ventanilla: marco plano color papel, cristal con el color de la marca */
+  .porthole {
+    align-self: center;
+    width: min(84vw, 1060px, calc((100svh - 260px) * 1.6));
+    aspect-ratio: 16 / 10;
+    padding: clamp(10px, 1.4vw, 18px);
+    border-radius: 44% / 50%;
+    background: var(--paper);
+    box-shadow: 0 0 0 clamp(6px, 0.8vw, 10px) color-mix(in srgb, var(--paper) 14%, var(--ink));
+  }
+  .porthole__glass {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 43% / 49%;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08), inset 0 18px 40px -20px rgb(0 0 0 / 0.35);
+  }
+  /* reflejo plano del cristal */
+  .porthole__shine {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 18%, rgb(255 255 255 / 0.1) 18% 26%, transparent 26% 30%, rgb(255 255 255 / 0.06) 30% 33%, transparent 33%);
+    pointer-events: none;
+  }
+  .drum {
+    position: absolute;
+    inset: 0;
+    perspective: 950px;
+    perspective-origin: 50% 50%;
+  }
+  .drum__ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .drum__item {
+    position: absolute;
+    left: calc(var(--w) / -2);
+    top: calc(var(--h) / -2);
+    width: var(--w);
+    height: var(--h);
+    border-radius: 10px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    background: color-mix(in srgb, var(--bg) 80%, black);
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.5);
+  }
+  .drum__item :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .reel__foot {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    padding: 0 var(--gutter);
+    gap: 2rem;
+    width: min(84vw, 1060px);
+  }
+  .reel__cap {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: #c4c9d6;
+    transition: opacity 200ms var(--ease-out);
   }
   .reel__count {
     margin: 0;
     font-variant-numeric: tabular-nums;
     color: #c4c9d6;
-  }
-  .reel__track {
-    display: flex;
-    align-items: center;
-    gap: clamp(20px, 3vw, 48px);
-    margin: 0;
-    padding: 0 calc(50vw - min(19vw, 400px));
-    list-style: none;
-    will-change: transform;
-  }
-  .slide {
-    flex: none;
-    width: min(38vw, 800px);
-    transform: scale(var(--s, 0.9));
-    opacity: var(--a, 0.6);
-    filter: blur(var(--b, 0px));
-    transition: none;
-  }
-  .slide figure {
-    margin: 0;
-  }
-  .slide__frame {
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #1f2638;
-  }
-  .slide__img {
-    width: 118%;
-    height: 100%;
-    margin-left: -9%;
-    will-change: transform;
-  }
-  .slide__img :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .slide figcaption {
-    margin-top: 0.8rem;
-    font-size: 0.9375rem;
-    color: #c4c9d6;
-  }
-  .reel__bar {
-    margin: 0 var(--gutter);
-    height: 2px;
-    background: rgb(247 246 242 / 0.18);
-  }
-  .reel__bar i {
-    display: block;
-    height: 100%;
-    width: 100%;
-    background: var(--paper);
-    transform-origin: 0 50%;
-    transform: scaleX(var(--prog, 0));
+    white-space: nowrap;
   }
 
   /* Imagen final a pantalla completa */
@@ -684,30 +703,16 @@ const onSwatch = (hex: string) => {
     .swatch {
       aspect-ratio: 4 / 3;
     }
-    .reel {
-      height: auto;
+    .porthole {
+      width: 92vw;
+      aspect-ratio: 3 / 4;
+      border-radius: 46% / 40%;
     }
-    .reel__stick {
-      position: relative;
-      height: auto;
-      gap: 1.2rem;
+    .porthole__glass {
+      border-radius: 45% / 39%;
     }
-    .reel__track {
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      padding: 0 var(--gutter);
-      scrollbar-width: none;
-    }
-    .slide {
-      width: 78vw;
-      scroll-snap-align: center;
-      transform: none;
-      opacity: 1;
-      filter: none;
-    }
-    .slide__img {
-      width: 100%;
-      margin: 0;
+    .reel__foot {
+      width: 92vw;
     }
   }
 </style>

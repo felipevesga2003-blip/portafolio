@@ -15,11 +15,27 @@ const zooms = [...document.querySelectorAll<HTMLElement>('[data-zoom]')];
 const wordsBox = document.querySelector<HTMLElement>('[data-words]');
 const words = wordsBox ? [...wordsBox.querySelectorAll<HTMLElement>('.w')] : [];
 const reel = document.querySelector<HTMLElement>('[data-reel]');
-const track = document.querySelector<HTMLElement>('[data-reel-track]');
-const slides = track ? [...track.children].map((li) => li as HTMLElement) : [];
-const pars = slides.map((s) => s.querySelector<HTMLElement>('[data-par]'));
+const drum = document.querySelector<HTMLElement>('[data-drum]');
+const ring = document.querySelector<HTMLElement>('[data-ring]');
+const items = ring ? [...ring.children].map((li) => li as HTMLElement) : [];
 const reelI = document.querySelector<HTMLElement>('[data-reel-i]');
-const reelBar = document.querySelector<HTMLElement>('[data-reel-bar]');
+const reelCap = document.querySelector<HTMLElement>('[data-reel-cap]');
+const caps = items.map((li) => li.querySelector('img')?.alt ?? '');
+// geometría del tambor: cada mockup en su cara, radio según su ancho
+const N = items.length;
+const step = N ? 360 / N : 0;
+let radius = 0;
+function layoutDrum() {
+  if (!drum || !ring || !N) return;
+  const W = drum.clientWidth;
+  const H = drum.clientHeight;
+  const portrait = W / H < 1;
+  const w = portrait ? W * 0.64 : Math.min(W * 0.44, H * 0.7 * 1.5);
+  const h = portrait ? w * 1.15 : w / 1.5;
+  ring.style.setProperty('--w', `${w}px`);
+  ring.style.setProperty('--h', `${h}px`);
+  radius = (w / 2 / Math.tan(Math.PI / Math.max(N, 4))) * 1.08 + w * 0.06;
+}
 const next = document.querySelector<HTMLElement>('[data-next]');
 
 let lastY = 0;
@@ -57,38 +73,33 @@ function update() {
     }
   }
 
-  // carrusel fijado: el scroll vertical lo recorre en horizontal
-  if (reel && track && wide.matches) {
+  // ventanilla: el tambor gira con el scroll; el mockup de frente queda nítido, los demás
+  // se alejan en escorzo, se atenúan y se desenfocan
+  if (reel && ring && N) {
     const r = reel.getBoundingClientRect();
     const p = clamp(-r.top / Math.max(1, r.height - vh));
-    const dist = Math.max(0, track.scrollWidth - innerWidth);
-    track.style.transform = `translate3d(${-p * dist}px,0,0)`;
-    const cx = innerWidth / 2;
+    const rot = -p * (N - 1) * step;
+    ring.style.transform = `translate3d(0,0,${-radius}px) rotateY(${rot}deg)`;
     let best = 0;
-    let bestD = Infinity;
-    slides.forEach((s, i) => {
-      const b = s.getBoundingClientRect();
-      const d = (b.left + b.width / 2 - cx) / innerWidth; // −1…1 respecto al centro
-      // nítido en el centro; hacia los laterales se aleja, se desenfoca y se atenúa
-      const e = clamp((Math.abs(d) - 0.12) / 0.38);
-      const k = 1 - e * e * (3 - 2 * e);
-      s.style.setProperty('--s', (0.9 + 0.1 * k).toFixed(4));
-      s.style.setProperty('--a', (0.45 + 0.55 * k).toFixed(3));
-      s.style.setProperty('--b', `${((1 - k) * 7).toFixed(2)}px`);
-      const im = pars[i];
-      if (im) im.style.transform = `translate3d(${d * -9}%,0,0)`;
-      if (Math.abs(d) < bestD) {
-        bestD = Math.abs(d);
+    let bestA = 999;
+    items.forEach((li, i) => {
+      let a = (i * step + rot) % 360;
+      if (a > 180) a -= 360;
+      if (a < -180) a += 360;
+      const e = clamp(Math.abs(a) / 70);
+      li.style.transform = `rotateY(${i * step}deg) translate3d(0,0,${radius}px)`;
+      li.style.opacity = (1 - e * 0.75).toFixed(3);
+      li.style.filter = `blur(${(e * 6).toFixed(2)}px) brightness(${(1 - e * 0.25).toFixed(3)})`;
+      if (Math.abs(a) < bestA) {
+        bestA = Math.abs(a);
         best = i;
       }
     });
-    if (best !== current && reelI) {
-      reelI.textContent = String(best + 1);
+    if (best !== current) {
+      if (reelI) reelI.textContent = String(best + 1);
+      if (reelCap) reelCap.textContent = caps[best];
       current = best;
     }
-    reelBar?.style.setProperty('--prog', p.toFixed(4));
-  } else if (track) {
-    track.style.transform = '';
   }
 
   // siguiente proyecto: su franja de color crece mientras entra
@@ -112,8 +123,12 @@ if (!reduce) {
   words.forEach((w) => w.classList.add('is-on'));
 }
 addEventListener('scroll', () => !lenis && update(), { passive: true });
-addEventListener('resize', update);
+addEventListener('resize', () => {
+  layoutDrum();
+  update();
+});
 wide.addEventListener('change', update);
+layoutDrum();
 update();
 
 // entradas por vista: muestras de color en cascada y medidas del logo que se dibujan
