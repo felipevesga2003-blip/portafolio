@@ -168,10 +168,18 @@ const k = cieloCopy[lang];
     initial-value: transparent;
   }
   .bar {
-    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 0%, transparent);
+    --tint: color-mix(in srgb, var(--sky-now, #56a2e6) 46%, transparent);
     transition:
-      color 400ms var(--ease-out),
-      --tint 500ms var(--ease-out),
+      color 600ms var(--ease-out),
+      translate 320ms var(--ease-out);
+  }
+  /* sólo al entrar en tierra o en contacto el velo cambia con transición; sobre el cielo sigue
+     su color cuadro a cuadro (una transición ahí se reiniciaría en cada cuadro) */
+  .bar[data-mode='paper'],
+  .bar[data-mode='night'] {
+    transition:
+      color 600ms var(--ease-out),
+      --tint 600ms var(--ease-out),
       translate 320ms var(--ease-out);
   }
   .bar[data-mode='float'] {
@@ -191,11 +199,8 @@ const k = cieloCopy[lang];
     z-index: -1;
     pointer-events: none;
     background: linear-gradient(to bottom, var(--tint) 0%, var(--tint) 45%, transparent 100%);
-    opacity: 0;
-    transition: opacity 500ms var(--ease-out);
-  }
-  .bar:not([data-mode='sky']) .bar__glass {
-    opacity: 1;
+    opacity: var(--glass, 0);
+    transform: translateZ(0);
   }
   .bar__glass i {
     position: absolute;

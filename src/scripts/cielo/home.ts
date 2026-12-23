@@ -64,7 +64,9 @@ function onFrame({ altitude, sky: hex }: { altitude: number; sky: string }) {
   // texto claro u oscuro según la luminancia del cielo plano
   const n = parseInt(hex.slice(1), 16);
   const l = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  const fg = l > 0.62 ? '#10204A' : '#F7F6F2';
+  // con margen (histéresis): cerca del umbral no rebota entre claro y oscuro
+  const dark = lastFg === '#10204A' ? l > 0.58 : l > 0.66;
+  const fg = dark ? '#10204A' : '#F7F6F2';
   if (fg !== lastFg) {
     root.style.setProperty('--fg', fg);
     lastFg = fg;
@@ -74,6 +76,9 @@ function onFrame({ altitude, sky: hex }: { altitude: number; sky: string }) {
 
 function update() {
   const y = scrollY;
+  // el cristal de la barra aparece de forma continua con los primeros píxeles de scroll
+  const g = clamp(y / 140);
+  bar.style.setProperty('--glass', (g * g * (3 - 2 * g)).toFixed(3));
   const p = clamp((y - heroTop) / heroLen);
   // q: desde el final de la portada hasta que la tierra cubre la pantalla
   const q = clamp((y - (heroTop + heroLen)) / Math.max(1, groundTop - (heroTop + heroLen)));
