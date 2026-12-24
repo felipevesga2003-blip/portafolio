@@ -21,6 +21,16 @@ const k = cieloCopy[lang];
 ---
 
 <Base lang={lang} path="/" bodyClass="cielo">
+  <!-- Pantalla de carga «Ascenso»: mientras carga, subimos a 10 000 m (la web es el descenso) -->
+  <div class="loader" data-loader role="status" aria-label={k.loading}>
+    <span class="loader__horizon" aria-hidden="true"></span>
+    <div class="loader__readout">
+      <p class="loader__alt num"><span data-loader-alt>0</span><small> m</small></p>
+      <p class="loader__label">{k.loading}</p>
+    </div>
+    <span class="loader__name" aria-hidden="true">{t.name}</span>
+  </div>
+  <noscript><style is:inline>.loader{display:none}</style></noscript>
   <canvas class="sky" data-sky aria-hidden="true"></canvas>
 
   <header class="bar">
@@ -131,6 +141,104 @@ const k = cieloCopy[lang];
 </script>
 
 <style>
+  /* ── Pantalla de carga «Ascenso» ── */
+  .loader {
+    --climb: 0;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: #2e86d8; /* el mismo azul del primer cuadro del cielo: la salida no tiene corte */
+    color: #f7f6f2;
+    overflow: hidden;
+    transition: opacity 900ms cubic-bezier(0.23, 1, 0.32, 1) 260ms, visibility 0s linear 1200ms;
+  }
+  /* horizonte: con la subida baja hacia el borde y se nivela, como en un despegue */
+  .loader__horizon {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(247 246 242 / 0.55) 20%, rgb(247 246 242 / 0.55) 80%, transparent);
+    transform: translate3d(0, calc(var(--climb) * 46svh), 0) rotate(calc((1 - var(--climb)) * -3.5deg));
+    opacity: calc(1 - var(--climb) * 0.7);
+  }
+  /* bajo el horizonte, la tierra que se aleja: un velo apenas más oscuro */
+  .loader__horizon::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1px;
+    height: 100svh;
+    background: linear-gradient(rgb(16 32 74 / 0.12), transparent 60%);
+  }
+  .loader__readout {
+    position: relative;
+    text-align: center;
+    transition:
+      transform 700ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      filter 700ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .loader__alt {
+    margin: 0;
+    font-family: var(--f-display);
+    font-weight: 760;
+    font-size: clamp(64px, 11vw, 184px);
+    line-height: 0.9;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+  }
+  .loader__alt small {
+    font-size: 0.42em;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .loader__label {
+    margin: 1.1rem 0 0;
+    font-size: 0.9375rem;
+    letter-spacing: 0.02em;
+    opacity: 0.78;
+  }
+  .loader__name {
+    position: absolute;
+    left: var(--gutter);
+    top: clamp(16px, 2vw, 28px);
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.0625rem;
+  }
+  .loader:global(.is-done) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .loader:global(.is-done) .loader__readout {
+    transform: translate3d(0, -28px, 0);
+    opacity: 0;
+    filter: blur(10px);
+  }
+  .loader:global(.is-done) .loader__horizon {
+    transition: opacity 400ms ease-out;
+    opacity: 0;
+  }
+  :global(html.is-loading) {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loader__horizon {
+      display: none;
+    }
+    .loader,
+    .loader__readout {
+      transition-duration: 200ms;
+      transition-delay: 0s;
+    }
+  }
+
   /* ── Lienzo del cielo ── */
   .sky {
     position: fixed;

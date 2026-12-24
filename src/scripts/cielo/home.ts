@@ -3,11 +3,15 @@
  * la pista horizontal de proyectos y las nubes que cruzan por delante. */
 import Lenis from 'lenis';
 import { createSky } from './sky';
+import { createLoader } from './loader';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobile = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const root = document.documentElement;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
+
+// pantalla de carga: el scroll espera hasta llegar a crucero
+const loading = createLoader({ reduce, onFinish: () => lenis?.start() });
 
 const canvas = document.querySelector<HTMLCanvasElement>('[data-sky]')!;
 const hero = document.querySelector<HTMLElement>('[data-hero]')!;
@@ -130,6 +134,7 @@ addEventListener('resize', () => {
 let lenis: Lenis | null = null;
 if (!reduce) {
   lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
+  if (root.classList.contains('is-loading')) lenis.stop();
   lenis.on('scroll', update);
   const loop = (t: number) => {
     lenis!.raf(t);
@@ -159,11 +164,16 @@ createSky(canvas, {
   line2: h1[1]?.textContent ?? '',
   font: "'Funnel Display Variable'",
   onFrame,
+  // las fotos son casi todo el peso; la fuente y el primer cuadro, el resto
+  onProgress: (p) => loading.progress(p * 0.9),
 })
   .then((s) => {
     sky = s;
     update();
     root.classList.add('gl');
+    // el panel se va cuando el primer cuadro del cielo ya está pintado debajo
+    s.once();
+    requestAnimationFrame(() => requestAnimationFrame(() => loading.done()));
     if (reduce) {
       s.once();
       addEventListener('scroll', () => s.once(), { passive: true });
@@ -182,6 +192,7 @@ createSky(canvas, {
   })
   .catch((err) => {
     console.warn('Cielo sin WebGL', err);
+    loading.done();
   });
 
 update();

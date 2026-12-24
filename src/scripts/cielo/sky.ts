@@ -46,6 +46,8 @@ export interface SkyOptions {
   line2: string;
   font: string;
   onFrame?: (info: { altitude: number; sky: string }) => void;
+  /** avance de la carga de las fotos de nubes (0 a 1) */
+  onProgress?: (p: number) => void;
 }
 
 // ── cielo plano y luz por tramo (altura en la portada, hora del día después) ──
@@ -285,6 +287,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
   const names = catalog.map((c) => c.n);
   const tex: Record<string, Texture> = {};
   const loader = new TextureLoader();
+  let loaded = 0;
   await Promise.all(
     names.map(
       (n) =>
@@ -295,6 +298,7 @@ export async function createSky(canvas: HTMLCanvasElement, opt: SkyOptions) {
               t.anisotropy = Math.min(4, aniso);
               t.colorSpace = SRGBColorSpace;
               tex[n] = t;
+              opt.onProgress?.(++loaded / names.length);
               res();
             },
             undefined,
